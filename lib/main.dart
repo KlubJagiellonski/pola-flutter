@@ -1,6 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pola_flutter/analytics/pola_analytics.dart';
@@ -75,6 +75,11 @@ class PolaApp extends StatelessWidget {
       ],
       child: TranslationProvider(
         child: MaterialApp(
+          builder: (context, child) {
+            // Syncfusion still uses legacy Material themes and localizations.
+            // ignore: deprecated_member_use
+            return MaterialUiCompatibilityBridge(child: child!);
+          },
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             colorScheme: ColorScheme.light().copyWith(primary: Colors.red),

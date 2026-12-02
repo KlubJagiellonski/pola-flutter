@@ -7,8 +7,7 @@ abstract class TorchController {
 class TorchControllerImpl implements TorchController {
   final MobileScannerController _cameraController;
 
-  TorchControllerImpl({required MobileScannerController cameraController})
-      : _cameraController = cameraController;
+  TorchControllerImpl({required this._cameraController});
 
   @override
   void toggleTorch() {

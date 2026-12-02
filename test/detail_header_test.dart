@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pola_flutter/models/search_result.dart';
@@ -25,15 +25,17 @@ void main() {
           data: MediaQuery.of(
             context,
           ).copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
+          // Match the app's bridge for legacy Syncfusion widgets.
+          // ignore: deprecated_member_use
+          child: MaterialUiCompatibilityBridge(child: child!),
         ),
         home: DetailPage(
           searchResult: SearchResult.fromJson({
             'name': name,
             'companies': twoCompanies
                 ? [
-                    {'name': 'First company'},
-                    {'name': 'Second company'},
+                    {'name': 'First company', 'plScore': 80, 'plCapital': 100},
+                    {'name': 'Second company', 'plScore': 50, 'plCapital': 25},
                   ]
                 : [],
           }),

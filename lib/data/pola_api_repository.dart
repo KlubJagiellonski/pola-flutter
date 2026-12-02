@@ -21,10 +21,9 @@ class PolaApiRepository implements PolaApi {
   final DeviceIdService _deviceIdService;
 
   PolaApiRepository({
-    required DeviceIdService deviceIdService,
+    required this._deviceIdService,
     PolaApiService? polaApiService,
-  }) : _deviceIdService = deviceIdService,
-       _polaApiService = polaApiService ?? PolaApiService.create();
+  }) : _polaApiService = polaApiService ?? PolaApiService.create();
 
   @override
   Future<ApiResponse<SearchResult>> getCompany(String code) async {

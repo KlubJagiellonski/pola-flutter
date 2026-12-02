@@ -10,9 +10,8 @@ class ReportBloc extends Bloc<ReportEvent, ReportState> {
   final PolaApi _repository;
   final int? _productId;
 
-  ReportBloc(PolaApi repository, {required int? productId})
+  ReportBloc(PolaApi repository, {required this._productId})
       : _repository = repository,
-        _productId = productId,
         super(const ReportState()) {
     on<ReportEvent>((event, emit) async {
       await event.when(

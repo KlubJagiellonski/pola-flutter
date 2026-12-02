@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class FlavorBanner extends StatelessWidget {
   const FlavorBanner({super.key, required this.flavor, required this.child});
