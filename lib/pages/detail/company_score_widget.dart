@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pola_flutter/i18n/strings.g.dart';
 import 'package:pola_flutter/models/replacement.dart';
 import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/fonts.gen.dart';
 import 'package:pola_flutter/theme/text_size.dart';
+
 import 'polish_capital_graph.dart';
 import 'replacement/replacements_section.dart';
 

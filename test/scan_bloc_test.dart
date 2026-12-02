@@ -17,6 +17,7 @@ import 'package:pola_flutter/pages/search/search_event.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:test/test.dart';
 import 'package:flutter/foundation.dart';
+
 import 'analytics/mock_analytics_provider.dart';
 
 void main() {

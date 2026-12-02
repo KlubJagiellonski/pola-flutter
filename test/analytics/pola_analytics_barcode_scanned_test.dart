@@ -19,37 +19,34 @@ void main() {
     test('should send source camera', () {
       polaAnalytics.barcodeScanned('12345', AnalyticsBarcodeSource.camera);
 
-      verify(mockAnalyticsProvider.logEvent(
-        'scan_code',
-        {
+      verify(
+        mockAnalyticsProvider.logEvent('scan_code', {
           'code': '12345',
           'source': 'Camera',
-        }
-      )).called(1);
+        }),
+      ).called(1);
     });
 
     test('should send source keyboard', () {
       polaAnalytics.barcodeScanned('12345', AnalyticsBarcodeSource.keyboard);
 
-      verify(mockAnalyticsProvider.logEvent(
-        'scan_code',
-        {
+      verify(
+        mockAnalyticsProvider.logEvent('scan_code', {
           'code': '12345',
           'source': 'Keyboard',
-        }
-      )).called(1);
+        }),
+      ).called(1);
     });
 
     test('should send code camera', () {
       polaAnalytics.barcodeScanned('properCode', AnalyticsBarcodeSource.camera);
 
-      verify(mockAnalyticsProvider.logEvent(
-        'scan_code',
-        {
+      verify(
+        mockAnalyticsProvider.logEvent('scan_code', {
           'code': 'properCode',
           'source': 'Camera',
-        }
-      )).called(1);
+        }),
+      ).called(1);
     });
   });
 }

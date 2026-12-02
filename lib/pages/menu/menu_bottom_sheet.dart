@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pola_flutter/analytics/pola_analytics.dart';
 import 'package:pola_flutter/pages/menu/menu_footer.dart';
 import 'package:pola_flutter/pages/menu/social_media_list_view.dart';
 import 'package:pola_flutter/theme/colors.dart';
+
 import 'menu_item_list_view.dart';
 
 class MenuBottomSheet extends StatelessWidget {
@@ -37,10 +38,7 @@ class MenuBottomSheet extends StatelessWidget {
             const SizedBox(height: 23),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32.0),
-              child: Container(
-                height: 1,
-                color: AppColors.divider,
-              ),
+              child: Container(height: 1, color: AppColors.divider),
             ),
             const SizedBox(height: 17),
             SocialMediaListView(analytics: analytics),

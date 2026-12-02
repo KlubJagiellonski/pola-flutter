@@ -19,24 +19,21 @@ void main() {
     test('should send item when row is menu', () {
       polaAnalytics.aboutOpened(AnalyticsAboutRow.menu);
 
-      verify(mockAnalyticsProvider.logEvent(
-        'menu_item_opened',
-        {
-          'item': 'About Menu'
-        }
-      )).called(1);
+      verify(
+        mockAnalyticsProvider.logEvent('menu_item_opened', {
+          'item': 'About Menu',
+        }),
+      ).called(1);
     });
 
     test('should send item when row is aboutKJ', () {
       polaAnalytics.aboutOpened(AnalyticsAboutRow.aboutKJ);
 
-      verify(mockAnalyticsProvider.logEvent(
-        'menu_item_opened',
-        {
-          'item': 'O Klubie Jagiellońskim'
-        }
-      )).called(1);
+      verify(
+        mockAnalyticsProvider.logEvent('menu_item_opened', {
+          'item': 'O Klubie Jagiellońskim',
+        }),
+      ).called(1);
     });
-
   });
 }

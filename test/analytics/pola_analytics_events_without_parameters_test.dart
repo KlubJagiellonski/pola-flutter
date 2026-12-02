@@ -18,29 +18,19 @@ void main() {
     test('polasFriendsOpened should send polasFriends event name', () {
       polaAnalytics.polasFriendsOpened();
 
-      verify(mockAnalyticsProvider.logEvent(
-        'polas_friends',
-        null
-      )).called(1);
+      verify(mockAnalyticsProvider.logEvent('polas_friends', null)).called(1);
     });
 
     test('aboutPolaOpened should send aboutPola event name', () {
       polaAnalytics.aboutPolaOpened();
 
-      verify(mockAnalyticsProvider.logEvent(
-        'about_pola',
-        null
-      )).called(1);
+      verify(mockAnalyticsProvider.logEvent('about_pola', null)).called(1);
     });
 
     test('searchOpened should send searchOpened event name', () {
       polaAnalytics.searchOpened();
 
-      verify(mockAnalyticsProvider.logEvent(
-        'search_opened',
-        null
-      )).called(1);
+      verify(mockAnalyticsProvider.logEvent('search_opened', null)).called(1);
     });
-
   });
 }

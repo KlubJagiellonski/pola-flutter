@@ -10,11 +10,11 @@ SearchResult _testResult({String? code, String? name, int? productId}) {
   return SearchResult(
     code: code,
     name: name,
-    productId: productId, 
+    productId: productId,
     cardType: '',
     companies: [],
-    donate: null, 
-    report: null
+    donate: null,
+    report: null,
   );
 }
 
@@ -29,19 +29,21 @@ void main() {
     });
 
     test('should send code, company and productId when result contain these values', () {
-      final result = _testResult(code: '12345', name: 'Test company', productId: 123);
+      final result = _testResult(
+        code: '12345',
+        name: 'Test company',
+        productId: 123,
+      );
 
       polaAnalytics.searchResultReceived(result);
 
-      verify(mockAnalyticsProvider.logEvent(
-        'company_received',
-        {
+      verify(
+        mockAnalyticsProvider.logEvent('company_received', {
           'code': '12345',
           'company': 'Test company',
           'product_id': '123',
-        }
-      )).called(1);
-
+        }),
+      ).called(1);
     });
 
     test('should send code when result contain this value', () {
@@ -49,13 +51,9 @@ void main() {
 
       polaAnalytics.searchResultReceived(result);
 
-      verify(mockAnalyticsProvider.logEvent(
-        'company_received',
-        {
-          'code': 'code9'
-        }
-      )).called(1);
-
+      verify(
+        mockAnalyticsProvider.logEvent('company_received', {'code': 'code9'}),
+      ).called(1);
     });
 
     test('should send company when result contain this value', () {
@@ -63,25 +61,22 @@ void main() {
 
       polaAnalytics.searchResultReceived(result);
 
-      verify(mockAnalyticsProvider.logEvent(
-        'company_received',
-        {
-          'company': 'Test company'
-        }
-      )).called(1);
+      verify(
+        mockAnalyticsProvider.logEvent('company_received', {
+          'company': 'Test company',
+        }),
+      ).called(1);
     });
 
-        test('should send productId when result contain this value', () {
+    test('should send productId when result contain this value', () {
       final result = _testResult(productId: 123);
       polaAnalytics.searchResultReceived(result);
 
-      verify(mockAnalyticsProvider.logEvent(
-        'company_received',
-        {
-          'product_id': '123'
-        }
-      )).called(1);
-        });
-
+      verify(
+        mockAnalyticsProvider.logEvent('company_received', {
+          'product_id': '123',
+        }),
+      ).called(1);
+    });
   });
 }

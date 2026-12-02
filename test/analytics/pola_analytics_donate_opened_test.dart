@@ -18,22 +18,14 @@ void main() {
     test('should send code when code passed', () {
       polaAnalytics.donateOpened("12345");
 
-      verify(mockAnalyticsProvider.logEvent(
-        'donate_opened',
-        {
-          'code': '12345'
-        }
-      )).called(1);
+      verify(mockAnalyticsProvider.logEvent('donate_opened', {'code': '12345'}))
+          .called(1);
     });
 
     test('should send empty parameters when code is null', () {
       polaAnalytics.donateOpened(null);
 
-      verify(mockAnalyticsProvider.logEvent(
-        'donate_opened',
-        {}
-      )).called(1);
+      verify(mockAnalyticsProvider.logEvent('donate_opened', {})).called(1);
     });
-
   });
 }

@@ -19,20 +19,19 @@ void main() {
     test('should send tab when tab is news', () {
       polaAnalytics.mainTabChanged(AnalyticsMainTab.news);
 
-      verify(mockAnalyticsProvider.logEvent(
-        'main_tab_changed',
-        {'tab': 'News_feed'}
-      )).called(1);
+      verify(
+        mockAnalyticsProvider.logEvent('main_tab_changed', {
+          'tab': 'News_feed',
+        }),
+      ).called(1);
     });
 
     test('should send tab when tab is scanner', () {
       polaAnalytics.mainTabChanged(AnalyticsMainTab.scanner);
 
-      verify(mockAnalyticsProvider.logEvent(
-        'main_tab_changed',
-        {'tab': 'Scanner'}
-      )).called(1);
+      verify(
+        mockAnalyticsProvider.logEvent('main_tab_changed', {'tab': 'Scanner'}),
+      ).called(1);
     });
-  
   });
 }

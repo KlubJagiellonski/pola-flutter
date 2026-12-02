@@ -11,19 +11,14 @@ import 'package:pola_flutter/pages/report/report_state.dart';
 void main() {
   group('ReportBloc', () {
     test('initial state is idle with empty description', () {
-      expect(
-        _reportBloc().state,
-        const ReportState(),
-      );
+      expect(_reportBloc().state, const ReportState());
     });
 
     blocTest(
       'descriptionChanged updates description in state',
       build: () => _reportBloc(),
       act: (bloc) => bloc.add(const ReportEvent.descriptionChanged('hello')),
-      expect: () => [
-        const ReportState(description: 'hello'),
-      ],
+      expect: () => [const ReportState(description: 'hello')],
     );
 
     blocTest(
@@ -46,9 +41,7 @@ void main() {
       'systemInfoToggled updates attachSystemInfo',
       build: () => _reportBloc(),
       act: (bloc) => bloc.add(const ReportEvent.systemInfoToggled(true)),
-      expect: () => [
-        const ReportState(attachSystemInfo: true),
-      ],
+      expect: () => [const ReportState(attachSystemInfo: true)],
     );
 
     blocTest(

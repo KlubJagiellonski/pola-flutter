@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pola_flutter/models/company.dart';
 import 'package:pola_flutter/models/replacement.dart';
 import 'package:pola_flutter/models/report.dart';
@@ -7,6 +7,7 @@ import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/fonts.gen.dart';
 import 'package:pola_flutter/theme/text_size.dart';
+
 import 'company_score_widget.dart';
 import 'expandandable_text.dart';
 import 'logotypes.dart';

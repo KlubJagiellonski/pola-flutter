@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pola_flutter/i18n/strings.g.dart';
 import 'package:pola_flutter/pages/search/search_bloc.dart';
@@ -111,9 +111,8 @@ class _SearchHistoryPageState extends State<SearchHistoryPage> {
 
     final selectionErrorMessage = state.selectionErrorMessage;
     if (selectionErrorMessage != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(t.search.openError)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t.search.openError)));
       context.read<SearchBloc>().add(const SearchEvent.selectionErrorShown());
     }
   }
