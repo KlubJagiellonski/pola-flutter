@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pola_flutter/theme/assets.gen.dart';
 
 class TorchButton extends StatelessWidget {

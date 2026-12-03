@@ -17,9 +17,8 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   SearchBloc(
     this._repository,
     this._historyRepository, {
-    Duration debounceDuration = const Duration(milliseconds: 500),
-  }) : _debounceDuration = debounceDuration,
-       super(const SearchState()) {
+    this._debounceDuration = const Duration(milliseconds: 500),
+  }) : super(const SearchState()) {
     on<SearchStarted>(_onStarted);
     on<SearchQueryChanged>(_onQueryChanged);
     on<SearchRequested>(

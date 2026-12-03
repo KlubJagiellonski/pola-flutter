@@ -13,7 +13,7 @@ jobs:
             - uses: actions/setup-java@v5
               with:
                 distribution: 'temurin'
-                java-version: '18'
+                java-version: '21'
             - name: Install Flutter
               uses: subosito/flutter-action@v2
               with:
