@@ -35,7 +35,11 @@
         "lastScans": "Ostatnie skany:",
         "error": "Wystąpił błąd",
         "closeError": "Zamknij.",
-        "search": "Wyszukaj"
+        "search": "Wyszukaj",
+        "cameraPermissionTitle": "Brak dostępu do aparatu",
+        "cameraPermissionDescription": "Aby zeskanować produkt, aplikacja potrzebuje dostępu do aparatu. Możesz włączyć to uprawnienie w ustawieniach Twojego urządzenia.",
+        "cameraPermissionAction": "Przyznaj dostęp",
+        "cameraSettingsError": "Nie udało się otworzyć ustawień. Otwórz je ręcznie, aby przyznać Poli dostęp do aparatu."
     },
     "search": {
         "title": "Wyszukaj",
