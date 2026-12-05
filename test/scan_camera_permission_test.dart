@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,8 +17,9 @@ import 'analytics/mock_analytics_provider.dart';
 
 void main() {
   testWidgets(
-    'iOS scanner recovers after granting camera permission in Settings',
+    'scanner recovers after granting camera permission in Settings',
     (tester) async {
+      final isAndroid = defaultTargetPlatform == TargetPlatform.android;
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -35,9 +37,12 @@ void main() {
         'dev.steenbakker.mobile_scanner/scanner/deviceOrientation',
       );
       final initialPermission = Completer<bool>();
-      var cameraAuthorization = MobileScannerAuthorizationState.undetermined;
+      var cameraAuthorization = isAndroid
+          ? MobileScannerAuthorizationState.denied
+          : MobileScannerAuthorizationState.undetermined;
       var permissionRequests = 0;
       final settingsCalls = <String>[];
+      final permissionChecks = <bool>[];
 
       messenger.setMockMethodCallHandler(scannerMethodChannel, (call) async {
         if (call.method == 'request') {
@@ -53,6 +58,11 @@ void main() {
               'textureId': 1,
               'cameraDirection': CameraFacing.back.rawValue,
               'size': {'width': 300.0, 'height': 400.0},
+              if (isAndroid) ...{
+                'handlesCropAndRotation': true,
+                'naturalDeviceOrientation': 'PORTRAIT_UP',
+                'sensorOrientation': 90,
+              },
             },
           'stop' || 'updateScanWindow' => null,
           _ => throw MissingPluginException(call.method),
@@ -62,8 +72,19 @@ void main() {
         messenger.setMockMethodCallHandler(channel, (_) async => null);
       }
       messenger.setMockMethodCallHandler(settingsChannel, (call) async {
-        settingsCalls.add(call.method);
-        return true;
+        switch (call.method) {
+          case 'openAppSettings':
+            settingsCalls.add(call.method);
+            return true;
+          case 'hasCameraPermission':
+            final granted =
+                cameraAuthorization ==
+                MobileScannerAuthorizationState.authorized;
+            permissionChecks.add(granted);
+            return granted;
+          default:
+            throw MissingPluginException(call.method);
+        }
       });
 
       Future<void> changeLifecycleState(AppLifecycleState state) async {
@@ -113,6 +134,7 @@ void main() {
       await changeLifecycleState(AppLifecycleState.resumed);
       await tester.pump();
       expect(permissionRequests, 1);
+      expect(permissionChecks, isAndroid ? [false] : isEmpty);
 
       final permissionTitle = find.text('Brak dostępu do aparatu');
       final grantAccess = find.text('Przyznaj dostęp');
@@ -139,7 +161,8 @@ void main() {
       await changeLifecycleState(AppLifecycleState.resumed);
       await tester.pump();
       await tester.pump();
-      expect(permissionRequests, 2);
+      expect(permissionRequests, isAndroid ? 1 : 2);
+      expect(permissionChecks, isAndroid ? [false, false] : isEmpty);
       expect(permissionTitle, findsOneWidget);
       expect(searchLabel, findsNothing);
       expect(find.byType(Texture), findsNothing);
@@ -148,19 +171,26 @@ void main() {
       await tester.pump();
       expect(settingsCalls, ['openAppSettings', 'openAppSettings']);
 
-      await changeLifecycleState(AppLifecycleState.paused);
+      await changeLifecycleState(
+        isAndroid ? AppLifecycleState.inactive : AppLifecycleState.paused,
+      );
       cameraAuthorization = MobileScannerAuthorizationState.authorized;
       await changeLifecycleState(AppLifecycleState.resumed);
       await tester.pump();
       await tester.pump();
 
+      expect(permissionRequests, isAndroid ? 1 : 2);
+      expect(permissionChecks, isAndroid ? [false, false, true] : isEmpty);
       expect(permissionTitle, findsNothing);
       expect(grantAccess, findsNothing);
       expect(find.text('Skanowanie'), findsOneWidget);
       expect(searchLabel.hitTestable(), findsOneWidget);
       expect(find.byType(Texture), findsOneWidget);
     },
-    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
   );
 }
 

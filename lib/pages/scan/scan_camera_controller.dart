@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:pola_flutter/pages/scan/camera_permission_settings.dart';
 
 class ScanCameraController with WidgetsBindingObserver {
   ScanCameraController()
@@ -30,6 +31,9 @@ class ScanCameraController with WidgetsBindingObserver {
 
   ValueListenable<bool> get permissionDenied => _permissionDenied;
   bool get _shouldRun => _scanVisible && _appInForeground;
+  bool get _shouldCheckAndroidPermission =>
+      _permissionDenied.value &&
+      defaultTargetPlatform == TargetPlatform.android;
 
   void setVisible(bool visible) {
     final wasRequested = _shouldRun;
@@ -47,7 +51,13 @@ class ScanCameraController with WidgetsBindingObserver {
       AppLifecycleState.hidden ||
       AppLifecycleState.paused => false,
     };
-    if (wasRequested != _shouldRun) unawaited(_updateCamera());
+    final shouldRecheckPermission =
+        state == AppLifecycleState.resumed &&
+        _shouldRun &&
+        _shouldCheckAndroidPermission;
+    if (wasRequested != _shouldRun || shouldRecheckPermission) {
+      unawaited(_updateCamera());
+    }
   }
 
   Future<void> _updateCamera() async {
@@ -59,7 +69,10 @@ class ScanCameraController with WidgetsBindingObserver {
       do {
         shouldRun = _shouldRun;
         if (shouldRun) {
-          await scanner.start();
+          final canStart =
+              !_shouldCheckAndroidPermission ||
+              await CameraPermissionSettings.hasCameraPermission();
+          if (canStart && !_disposed && _shouldRun) await scanner.start();
         } else {
           await scanner.stop();
         }
@@ -74,7 +87,11 @@ class ScanCameraController with WidgetsBindingObserver {
   }
 
   void _updatePermissionState() {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
+    if (kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.iOS &&
+            defaultTargetPlatform != TargetPlatform.android)) {
+      return;
+    }
 
     final state = scanner.value;
     final error = state.error;

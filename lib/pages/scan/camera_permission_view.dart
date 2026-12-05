@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pola_flutter/i18n/strings.g.dart';
+import 'package:pola_flutter/pages/scan/camera_permission_settings.dart';
 import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/fonts.gen.dart';
@@ -14,10 +15,6 @@ class CameraPermissionView extends StatefulWidget {
 }
 
 class _CameraPermissionViewState extends State<CameraPermissionView> {
-  static const _appSettings = OptionalMethodChannel(
-    'pl.pola.flutter/app_settings',
-  );
-
   bool _openingSettings = false;
 
   Future<void> _openSettings() async {
@@ -26,8 +23,7 @@ class _CameraPermissionViewState extends State<CameraPermissionView> {
     setState(() => _openingSettings = true);
     var opened = false;
     try {
-      opened =
-          await _appSettings.invokeMethod<bool>('openAppSettings') ?? false;
+      opened = await CameraPermissionSettings.openAppSettings();
     } on PlatformException catch (error) {
       debugPrint('Could not open Pola settings: $error');
     }
