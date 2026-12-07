@@ -12,5 +12,23 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    let appSettingsChannel = FlutterMethodChannel(
+      name: "pl.pola.flutter/app_settings",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    appSettingsChannel.setMethodCallHandler { call, result in
+      guard call.method == "openAppSettings" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard let url = URL(string: UIApplication.openSettingsURLString) else {
+        result(false)
+        return
+      }
+      UIApplication.shared.open(url, options: [:]) { opened in
+        result(opened)
+      }
+    }
   }
 }
