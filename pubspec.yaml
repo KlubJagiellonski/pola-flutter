@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_bloc: ^9.1.1
+  app_links: ^7.2.2
   cupertino_icons: ^1.0.9
   webview_flutter: ^4.13.0
   webview_flutter_web: ^0.2.3+4
