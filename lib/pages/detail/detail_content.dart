@@ -3,10 +3,12 @@ import 'package:pola_flutter/models/company.dart';
 import 'package:pola_flutter/models/replacement.dart';
 import 'package:pola_flutter/models/report.dart';
 import 'package:pola_flutter/models/search_result.dart';
+import 'package:pola_flutter/pages/report/report_page.dart';
 import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/fonts.gen.dart';
 import 'package:pola_flutter/theme/text_size.dart';
+
 import 'company_score_widget.dart';
 import 'expandandable_text.dart';
 import 'logotypes.dart';
@@ -104,7 +106,11 @@ class _ReportButton extends StatelessWidget {
           const SizedBox(height: 12.0),
           ElevatedButton(
             onPressed: () {
-              Navigator.of(context).pushNamed('/report', arguments: productId);
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ReportPage(productId: productId),
+                ),
+              );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.defaultRed,
