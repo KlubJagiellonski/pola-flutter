@@ -17,6 +17,7 @@ class ExpandableTextState extends State<ExpandableText> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.t.companyScreen;
     final link = TextSpan(
       style: TextStyle(
         color: AppColors.inactive,
@@ -24,7 +25,7 @@ class ExpandableTextState extends State<ExpandableText> {
         fontWeight: FontWeight.w700,
         fontFamily: FontFamily.lato,
       ),
-      text: isExpanded ? t.companyScreen.seeLess : t.companyScreen.seeMore,
+      text: isExpanded ? strings.seeLess : strings.seeMore,
       recognizer: TapGestureRecognizer()
         ..onTap = () {
           setState(() {

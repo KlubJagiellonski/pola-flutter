@@ -73,7 +73,7 @@ class _SearchViewState extends State<_SearchView> {
       listener: _onStateChanged,
       child: Scaffold(
         backgroundColor: AppColors.white,
-        appBar: SearchAppBar(title: t.search.title),
+        appBar: SearchAppBar(title: context.t.search.title),
         floatingActionButton: SearchFloatingActions(
           onHistoryTap: _openHistory,
           onScannerTap: () => Navigator.of(context).pop(),
@@ -90,7 +90,7 @@ class _SearchViewState extends State<_SearchView> {
                       child: SearchInput(
                         controller: _queryController,
                         query: state.query,
-                        hintText: t.search.hint,
+                        hintText: context.t.search.hint,
                         showSearchIcon: state.query.isEmpty,
                         onChanged: (query) {
                           context.read<SearchBloc>().add(
@@ -130,9 +130,8 @@ class _SearchViewState extends State<_SearchView> {
 
     final selectionErrorMessage = state.selectionErrorMessage;
     if (selectionErrorMessage != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(t.search.openError)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.t.search.openError)));
       context.read<SearchBloc>().add(const SearchEvent.selectionErrorShown());
     }
   }

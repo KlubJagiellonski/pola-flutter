@@ -53,7 +53,7 @@ class SearchResultsSection extends StatelessWidget {
         sliver: SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.only(bottom: 24),
-            child: SearchSectionTitle(title: t.search.noResults),
+            child: SearchSectionTitle(title: context.t.search.noResults),
           ),
         ),
       );
@@ -67,7 +67,7 @@ class SearchResultsSection extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: SearchSectionTitle(
-                title: _resultsCountText(state.totalItems),
+                title: context.t.search.resultsCount(count: state.totalItems),
               ),
             ),
           ),
@@ -111,12 +111,5 @@ class SearchResultsSection extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  String _resultsCountText(int count) {
-    if (count == 1) {
-      return t.search.resultsCountOne;
-    }
-    return t.search.resultsCountMany(count: count);
   }
 }

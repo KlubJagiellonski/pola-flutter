@@ -18,7 +18,6 @@ class LinearProgressIndicatorWithText extends StatelessWidget {
           minHeight: 22.0,
           value: progress / 100.toDouble(),
           backgroundColor: Colors.grey,
-          semanticsLabel: 'Linear progress indicator',
         ),
         Align(
           alignment: Alignment.centerRight,

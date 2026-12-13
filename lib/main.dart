@@ -22,6 +22,7 @@ const _appFlavor = String.fromEnvironment(
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await LocaleSettings.useDeviceLocale();
   if (kDebugMode) {
     _setupLogging();
   }
@@ -35,11 +36,13 @@ void main() async {
   final productHistoryRepository =
       await SharedPreferencesProductHistoryRepository.create();
   runApp(
-    PolaApp(
-      polaApi: PolaApiRepository(deviceIdService: deviceIdService),
-      analytics: PolaAnalytics.instance(),
-      scanVibration: ScanVibrationImpl(),
-      productHistoryRepository: productHistoryRepository,
+    TranslationProvider(
+      child: PolaApp(
+        polaApi: PolaApiRepository(deviceIdService: deviceIdService),
+        analytics: PolaAnalytics.instance(),
+        scanVibration: ScanVibrationImpl(),
+        productHistoryRepository: productHistoryRepository,
+      ),
     ),
   );
 }
@@ -73,19 +76,20 @@ class PolaApp extends StatelessWidget {
           value: productHistoryRepository,
         ),
       ],
-      child: TranslationProvider(
-        child: MaterialApp(
-          builder: (context, child) {
-            // Syncfusion still uses legacy Material themes and localizations.
-            // ignore: deprecated_member_use
-            return MaterialUiCompatibilityBridge(child: child!);
-          },
-          debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            colorScheme: ColorScheme.light().copyWith(primary: Colors.red),
-          ),
-          home: FlavorBanner(flavor: _appFlavor, child: PolaTabController()),
+      child: MaterialApp(
+        locale: TranslationProvider.of(context).flutterLocale,
+        supportedLocales: AppLocaleUtils.supportedLocales,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) {
+          // Syncfusion still uses legacy Material themes and localizations.
+          // ignore: deprecated_member_use
+          return MaterialUiCompatibilityBridge(child: child!);
+        },
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.light().copyWith(primary: Colors.red),
         ),
+        home: FlavorBanner(flavor: _appFlavor, child: PolaTabController()),
       ),
     );
   }

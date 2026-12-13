@@ -34,7 +34,7 @@ class LoadingListItem extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.only(left: 8.0),
                 child: Text(
-                  t.scan.wait,
+                  context.t.scan.wait,
                   style: TextStyle(
                     fontWeight: FontWeight.w400,
                     fontSize: TextSize.smallTitle,

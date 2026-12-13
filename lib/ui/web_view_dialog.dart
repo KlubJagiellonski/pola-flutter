@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pola_flutter/i18n/strings.g.dart';
 import 'package:pola_flutter/pages/web/web_view_page.dart';
 import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/colors.dart';
@@ -7,13 +8,13 @@ import 'package:pola_flutter/theme/text_size.dart';
 void showWebViewDialog({
   required BuildContext context,
   required String url,
-  required String title,
+  required String Function(Translations) title,
 }) {
   showDialog(
     context: context,
     useSafeArea: false,
     builder: (context) {
-      return _WebViewDialog(url: url, title: title);
+      return _WebViewDialog(url: url, title: title(context.t));
     },
   );
 }

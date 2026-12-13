@@ -36,7 +36,7 @@ class _SearchHistoryPageState extends State<SearchHistoryPage> {
       listener: _onStateChanged,
       child: Scaffold(
         backgroundColor: AppColors.white,
-        appBar: SearchAppBar(title: t.search.historyTitle),
+        appBar: SearchAppBar(title: context.t.search.historyTitle),
         floatingActionButton: HistoryFloatingActions(
           onScannerTap: () =>
               Navigator.of(context).popUntil((route) => route.isFirst),
@@ -56,7 +56,7 @@ class _SearchHistoryPageState extends State<SearchHistoryPage> {
                       child: SearchInput(
                         controller: _filterController,
                         query: _filter,
-                        hintText: t.search.historyHint,
+                        hintText: context.t.search.historyHint,
                         onChanged: (value) {
                           setState(() {
                             _filter = value;
@@ -111,9 +111,8 @@ class _SearchHistoryPageState extends State<SearchHistoryPage> {
 
     final selectionErrorMessage = state.selectionErrorMessage;
     if (selectionErrorMessage != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(t.search.openError)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.t.search.openError)));
       context.read<SearchBloc>().add(const SearchEvent.selectionErrorShown());
     }
   }

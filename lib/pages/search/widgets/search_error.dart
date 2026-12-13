@@ -16,11 +16,11 @@ class SearchError extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              t.search.error,
+              context.t.search.error,
               style: const TextStyle(color: AppColors.text),
             ),
           ),
-          TextButton(onPressed: onRetry, child: Text(t.search.retry)),
+          TextButton(onPressed: onRetry, child: Text(context.t.search.retry)),
         ],
       ),
     );
