@@ -32,6 +32,7 @@ Future<void> main() async {
     _ => null,
   };
   final initialLink = _getInitialLink(appLinks);
+  await LocaleSettings.useDeviceLocale();
   if (kDebugMode) {
     _setupLogging();
   }
@@ -166,19 +167,24 @@ class _PolaAppState extends State<PolaApp> {
         ),
       ],
       child: TranslationProvider(
-        child: MaterialApp(
-          builder: (context, child) {
-            // Syncfusion still uses legacy Material themes and localizations.
-            // ignore: deprecated_member_use
-            return MaterialUiCompatibilityBridge(child: child!);
-          },
-          debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            colorScheme: ColorScheme.light().copyWith(primary: Colors.red),
+        child: Builder(
+          builder: (context) => MaterialApp(
+            locale: TranslationProvider.of(context).flutterLocale,
+            supportedLocales: AppLocaleUtils.supportedLocales,
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            builder: (context, child) {
+              // Syncfusion still uses legacy Material themes and localizations.
+              // ignore: deprecated_member_use
+              return MaterialUiCompatibilityBridge(child: child!);
+            },
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData(
+              colorScheme: ColorScheme.light().copyWith(primary: Colors.red),
+            ),
+            navigatorKey: _navigatorKey,
+            routes: {'/': (_) => const _PolaHome()},
+            onGenerateInitialRoutes: _initialRoutes,
           ),
-          navigatorKey: _navigatorKey,
-          routes: {'/': (_) => const _PolaHome()},
-          onGenerateInitialRoutes: _initialRoutes,
         ),
       ),
     );

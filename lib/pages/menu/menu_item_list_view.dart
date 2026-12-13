@@ -1,14 +1,15 @@
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:pola_flutter/analytics/analytics_about_row.dart';
+import 'package:pola_flutter/analytics/pola_analytics.dart';
+import 'package:pola_flutter/config/app_urls.dart';
+import 'package:pola_flutter/i18n/strings.g.dart';
 import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/fonts.gen.dart';
 import 'package:pola_flutter/theme/text_size.dart';
+import 'package:pola_flutter/ui/web_view_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:pola_flutter/analytics/analytics_about_row.dart';
-import 'package:pola_flutter/analytics/pola_analytics.dart';
-import 'package:pola_flutter/i18n/strings.g.dart';
-import '../../ui/web_view_dialog.dart';
-import 'package:pola_flutter/config/app_urls.dart';
 
 class MenuItemListView extends StatelessWidget {
   final PolaAnalytics analytics;
@@ -17,59 +18,58 @@ class MenuItemListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Translations t = Translations.of(context);
     return Column(
       children: [
         _webViewItem(
           context: context,
-          text: t.menu.aboutPola,
+          title: (t) => t.menu.aboutPola,
           icon: Assets.menuPage.info.svg(),
           analyticsRow: AnalyticsAboutRow.aboutPola,
           url: AppUrls.aboutPola,
         ),
         _webViewItem(
           context: context,
-          text: t.menu.aboutClub,
+          title: (t) => t.menu.aboutClub,
           icon: Assets.menuPage.info.svg(),
           analyticsRow: AnalyticsAboutRow.aboutKJ,
           url: AppUrls.clubAbout,
         ),
         _webViewItem(
           context: context,
-          text: t.menu.instruction,
+          title: (t) => t.menu.instruction,
           icon: Assets.menuPage.thumbs.svg(),
           analyticsRow: AnalyticsAboutRow.instructionSet,
           url: AppUrls.method,
         ),
         _webViewItem(
           context: context,
-          text: t.menu.partners,
+          title: (t) => t.menu.partners,
           icon: Assets.menuPage.handshake.svg(),
           analyticsRow: AnalyticsAboutRow.partners,
           url: AppUrls.partners,
         ),
         _webViewItem(
           context: context,
-          text: t.menu.polasFriends,
+          title: (t) => t.menu.polasFriends,
           icon: Assets.menuPage.diversity.svg(),
           analyticsRow: AnalyticsAboutRow.polasFriends,
           url: AppUrls.friends,
         ),
         _externalUrlItem(
-          text: t.menu.rateUS,
+          text: context.t.menu.rateUS,
           icon: Assets.menuPage.star.svg(),
           analyticsRow: AnalyticsAboutRow.rateUs,
           url: Platform.isIOS ? AppUrls.appStore : AppUrls.playStore,
         ),
         _webViewItem(
           context: context,
-          text: t.menu.team,
+          title: (t) => t.menu.team,
           icon: Assets.menuPage.groups.svg(),
           analyticsRow: AnalyticsAboutRow.team,
           url: AppUrls.team,
         ),
         _externalUrlItem(
-          text: "Github",
+          text: 'GitHub',
           icon: Assets.menuPage.github.svg(),
           analyticsRow: AnalyticsAboutRow.github,
           url: AppUrls.github,
@@ -80,17 +80,17 @@ class MenuItemListView extends StatelessWidget {
 
   Widget _webViewItem({
     required BuildContext context,
-    required String text,
+    required String Function(Translations) title,
     required Widget icon,
     required AnalyticsAboutRow analyticsRow,
     required String url,
   }) {
     return _MenuBottomItem(
-      text: text,
+      text: title(context.t),
       icon: icon,
       onClick: () {
         analytics.aboutOpened(analyticsRow);
-        showWebViewDialog(context: context, url: url, title: text);
+        showWebViewDialog(context: context, url: url, title: title);
       },
     );
   }
@@ -145,7 +145,7 @@ class _MenuBottomItem extends StatelessWidget {
               const SizedBox(width: 32),
               icon,
               const SizedBox(width: 20.0),
-              Text(text, style: textStyle),
+              Expanded(child: Text(text, style: textStyle)),
               const SizedBox(width: 32),
             ],
           ),
