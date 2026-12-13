@@ -11,6 +11,7 @@ import 'package:pola_flutter/config/firebase_config.dart';
 import 'package:pola_flutter/data/device_id_service.dart';
 import 'package:pola_flutter/data/pola_api_repository.dart';
 import 'package:pola_flutter/data/product_history_repository.dart';
+import 'package:pola_flutter/i18n/language_cubit.dart';
 import 'package:pola_flutter/i18n/strings.g.dart';
 import 'package:pola_flutter/notifications/article_notifications.dart';
 import 'package:pola_flutter/pages/detail/product_link_page.dart';
@@ -32,7 +33,7 @@ Future<void> main() async {
     _ => null,
   };
   final initialLink = _getInitialLink(appLinks);
-  await LocaleSettings.useDeviceLocale();
+  final languageCubit = await LanguageCubit.create();
   if (kDebugMode) {
     _setupLogging();
   }
@@ -51,14 +52,17 @@ Future<void> main() async {
   final productHistoryRepository =
       await SharedPreferencesProductHistoryRepository.create();
   runApp(
-    PolaApp(
-      polaApi: PolaApiRepository(deviceIdService: deviceIdService),
-      analytics: PolaAnalytics.instance(),
-      scanVibration: ScanVibrationImpl(),
-      productHistoryRepository: productHistoryRepository,
-      notifications: notifications,
-      initialProductLink: await initialLink,
-      productLinks: appLinks?.uriLinkStream ?? const Stream.empty(),
+    BlocProvider.value(
+      value: languageCubit,
+      child: PolaApp(
+        polaApi: PolaApiRepository(deviceIdService: deviceIdService),
+        analytics: PolaAnalytics.instance(),
+        scanVibration: ScanVibrationImpl(),
+        productHistoryRepository: productHistoryRepository,
+        notifications: notifications,
+        initialProductLink: await initialLink,
+        productLinks: appLinks?.uriLinkStream ?? const Stream.empty(),
+      ),
     ),
   );
 }

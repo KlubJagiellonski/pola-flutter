@@ -7,6 +7,11 @@
         "polasFriends": "Przyjaciele Poli",
         "rateUS": "Oceń Polę",
         "team": "Zespół",
+        "language": "Język",
+        "systemDefault": "Jak w systemie",
+        "polish": "Polski",
+        "english": "English",
+        "languageSaveError": "Nie udało się zapisać wybranego języka. Spróbuj ponownie.",
         "findUs": "Znajdź nas tutaj",
         "footer": "Aplikacja Pola \n© Klub Jagielloński",
         "version": "wer. $version"

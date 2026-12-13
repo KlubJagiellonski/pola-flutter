@@ -7,6 +7,11 @@
         "polasFriends": "Friends of Pola",
         "rateUS": "Rate Pola",
         "team": "Team",
+        "language": "Language",
+        "systemDefault": "System default",
+        "polish": "Polski",
+        "english": "English",
+        "languageSaveError": "Could not save your language choice. Please try again.",
         "findUs": "Find us here",
         "footer": "Pola \n© Klub Jagielloński App",
         "version": "v$version"

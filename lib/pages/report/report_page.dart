@@ -295,7 +295,7 @@ class _ProductBarcode extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 8,
               children: [
-                Text(t.reportScreen.barcode),
+                Text(context.t.reportScreen.barcode),
                 Text(
                   code,
                   style: const TextStyle(

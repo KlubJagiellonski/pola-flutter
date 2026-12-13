@@ -67,7 +67,7 @@ class _WebViewTabState extends State<WebViewTab> {
     }
     if (mounted && !opened) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(t.news.openError)));
+          .showSnackBar(SnackBar(content: Text(context.t.news.openError)));
     }
   }
 
@@ -96,7 +96,7 @@ class _WebViewTabState extends State<WebViewTab> {
               actions: [
                 if (useArticleReader && load != _ArticleLoad.failed)
                   IconButton(
-                    tooltip: t.news.openInBrowser,
+                    tooltip: context.t.news.openInBrowser,
                     onPressed: _openInBrowser,
                     icon: const Icon(Icons.open_in_new),
                   ),
@@ -123,10 +123,10 @@ class _WebViewTabState extends State<WebViewTab> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(t.news.openError),
+                    Text(context.t.news.openError),
                     TextButton(
                       onPressed: _openInBrowser,
-                      child: Text(t.news.openInBrowser),
+                      child: Text(context.t.news.openInBrowser),
                     ),
                   ],
                 ),

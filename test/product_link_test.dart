@@ -7,6 +7,7 @@ import 'package:pola_flutter/analytics/pola_analytics.dart';
 import 'package:pola_flutter/data/api_response.dart';
 import 'package:pola_flutter/data/pola_api_repository.dart';
 import 'package:pola_flutter/data/product_history_repository.dart';
+import 'package:pola_flutter/i18n/strings.g.dart';
 import 'package:pola_flutter/main.dart';
 import 'package:pola_flutter/models/search_result.dart';
 import 'package:pola_flutter/notifications/article_notifications.dart';
@@ -144,6 +145,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.requestedCodes, [firstCode, firstCode]);
     expect(find.byType(DetailPage), findsOneWidget);
+  });
+
+  testWidgets('changing language keeps a failed product link open', (
+    tester,
+  ) async {
+    final api = _PolaApi()..failNextRequest = true;
+    await _launchWithLink(
+      tester,
+      Uri.parse('https://www.pola-app.pl/?ean=$firstCode'),
+      api,
+      MockAnalyticsProvider(),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).locale,
+      const Locale('pl'),
+    );
+    expect(find.text('Produkt'), findsOneWidget);
+    expect(find.text('Spróbuj ponownie'), findsOneWidget);
+
+    addTearDown(() => LocaleSettings.setLocale(AppLocale.pl));
+    await tester.runAsync(() => LocaleSettings.setLocale(AppLocale.en));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).locale,
+      const Locale('en'),
+    );
+    expect(find.text('Product'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(api.requestedCodes, [firstCode]);
   });
 
   test('a lookup may finish after the product link model closes', () async {
