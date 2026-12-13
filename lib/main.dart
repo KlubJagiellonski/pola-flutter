@@ -8,6 +8,7 @@ import 'package:pola_flutter/config/firebase_config.dart';
 import 'package:pola_flutter/data/device_id_service.dart';
 import 'package:pola_flutter/data/pola_api_repository.dart';
 import 'package:pola_flutter/data/product_history_repository.dart';
+import 'package:pola_flutter/i18n/language_cubit.dart';
 import 'package:pola_flutter/i18n/strings.g.dart';
 import 'package:pola_flutter/pola_tab_controller.dart';
 import 'package:pola_flutter/firebase_options.dart';
@@ -22,7 +23,7 @@ const _appFlavor = String.fromEnvironment(
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await LocaleSettings.useDeviceLocale();
+  final languageCubit = await LanguageCubit.create();
   if (kDebugMode) {
     _setupLogging();
   }
@@ -36,12 +37,15 @@ void main() async {
   final productHistoryRepository =
       await SharedPreferencesProductHistoryRepository.create();
   runApp(
-    TranslationProvider(
-      child: PolaApp(
-        polaApi: PolaApiRepository(deviceIdService: deviceIdService),
-        analytics: PolaAnalytics.instance(),
-        scanVibration: ScanVibrationImpl(),
-        productHistoryRepository: productHistoryRepository,
+    BlocProvider.value(
+      value: languageCubit,
+      child: TranslationProvider(
+        child: PolaApp(
+          polaApi: PolaApiRepository(deviceIdService: deviceIdService),
+          analytics: PolaAnalytics.instance(),
+          scanVibration: ScanVibrationImpl(),
+          productHistoryRepository: productHistoryRepository,
+        ),
       ),
     ),
   );
