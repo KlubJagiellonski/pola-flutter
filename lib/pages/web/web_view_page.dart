@@ -1,5 +1,9 @@
+import 'package:flutter/services.dart';
+import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pola_flutter/config/app_urls.dart';
 import 'package:pola_flutter/theme/colors.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class WebViewPage extends StatefulWidget {
@@ -13,7 +17,12 @@ class WebViewPage extends StatefulWidget {
 }
 
 class WebViewPageState extends State<WebViewPage> {
+  static final _logger = Logger('WebViewPage');
+  static final _polaOrigin = Uri.parse(AppUrls.polaBase).origin;
+
   late final WebViewController controller;
+  late final Uri _initialUri;
+  var _initialNavigationPending = true;
 
   var loadingPercentage = 0;
   ValueNotifier<bool>? _internalCanGoBackNotifier;
@@ -32,16 +41,19 @@ class WebViewPageState extends State<WebViewPage> {
   @override
   void initState() {
     super.initState();
+    _initialUri = Uri.parse(widget.url);
     controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
         NavigationDelegate(
+          onNavigationRequest: _onNavigationRequest,
           onProgress: (int progress) {
             setState(() {
               loadingPercentage = progress;
             });
           },
           onPageStarted: (String url) {
+            _initialNavigationPending = false;
             setState(() {
               loadingPercentage = 0;
             });
@@ -57,7 +69,39 @@ class WebViewPageState extends State<WebViewPage> {
         ),
       )
       ..setBackgroundColor(AppColors.white)
-      ..loadRequest(Uri.parse(widget.url));
+      ..loadRequest(_initialUri);
+  }
+
+  Future<NavigationDecision> _onNavigationRequest(
+    NavigationRequest request,
+  ) async {
+    if (!request.isMainFrame) {
+      return NavigationDecision.navigate;
+    }
+
+    final uri = Uri.tryParse(request.url);
+    final isInitialRequest = _initialNavigationPending && uri == _initialUri;
+    _initialNavigationPending = false;
+
+    if (isInitialRequest ||
+        uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty ||
+        uri.origin == _polaOrigin) {
+      return NavigationDecision.navigate;
+    }
+
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) {
+        _logger.warning('Could not open the link in an external browser.');
+      }
+    } on PlatformException catch (exception) {
+      _logger.warning(
+        'Could not open the link in an external browser: ${exception.code}',
+      );
+    }
+    return NavigationDecision.prevent;
   }
 
   @override
