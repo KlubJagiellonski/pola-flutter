@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import firebase_messaging
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -7,6 +8,9 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    if Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist") != nil {
+      FLTFirebaseMessagingPlugin.configureNotificationCenterDelegate()
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
