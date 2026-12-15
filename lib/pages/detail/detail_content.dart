@@ -7,6 +7,7 @@ import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/fonts.gen.dart';
 import 'package:pola_flutter/theme/text_size.dart';
+
 import 'company_score_widget.dart';
 import 'expandandable_text.dart';
 import 'logotypes.dart';
@@ -167,29 +168,19 @@ class DetailItem extends StatelessWidget {
 
 extension on Company {
   List<Logotype> logotypes() {
-    final brands = this.brands;
-    var logotypes = <Logotype>[];
-    if (brands != null) {
-      logotypes = brands
-          .map((brand) {
-            final logotypeUrl = brand.logotypeUrl;
-            final websiteUrl = brand.websiteUrl;
-            if (logotypeUrl == null || websiteUrl == null) {
-              return null;
-            }
-            return Logotype(logotypeUrl, websiteUrl);
-          })
-          .where((logotype) => logotype != null)
-          .cast<Logotype>()
-          .toList();
+    final logos = <Logotype>[];
+
+    void addLogo(String? image, String? website, String? name) {
+      final url = image?.trim();
+      if (url == null || url.isEmpty) return;
+      logos.add(Logotype(url, website, name: name));
     }
 
-    final companyLogotypeUrl = logotypeUrl;
-    final companyWebsiteUrl = officialUrl;
-    if (companyLogotypeUrl != null && companyWebsiteUrl != null) {
-      logotypes.insert(0, Logotype(companyLogotypeUrl, companyWebsiteUrl));
+    addLogo(logotypeUrl, officialUrl, name);
+    for (final brand in brands ?? []) {
+      addLogo(brand.logotypeUrl, brand.websiteUrl, brand.name);
     }
-    return logotypes;
+    return logos;
   }
 
   CompanyScoreData? _scoreData(
