@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pola_flutter/analytics/pola_analytics.dart';
 import 'package:pola_flutter/data/pola_api_repository.dart';
@@ -13,6 +12,7 @@ import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/fonts.gen.dart';
 import 'package:pola_flutter/theme/text_size.dart';
+import 'package:pola_flutter/ui/product_load_error_dialog.dart';
 
 class ReplacementsSection extends StatelessWidget {
   const ReplacementsSection({
@@ -39,83 +39,62 @@ class ReplacementsSection extends StatelessWidget {
         state: ReplacementState(productCode: productCode),
       ),
       child: BlocListener<ReplacementBloc, ReplacementState>(
-        listener: (context, state) {
+        listenWhen: (previous, current) =>
+            previous.isError != current.isError ||
+            previous.resultToPush != current.resultToPush,
+        listener: (context, state) async {
+          if (state.isError) {
+            await showProductLoadErrorDialog(context);
+            if (context.mounted) {
+              context.read<ReplacementBloc>().add(
+                const ReplacementEvent.alertDialogDismissed(),
+              );
+            }
+            return;
+          }
           if (state.resultToPush != null) {
-            Navigator.push(
+            await Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (context) =>
                     DetailPage(searchResult: state.resultToPush!),
               ),
-            ).then((_) {
-              if (context.mounted) {
-                context.read<ReplacementBloc>().add(
-                  const ReplacementEvent.resultPushed(),
-                );
-              }
-            });
+            );
+            if (context.mounted) {
+              context.read<ReplacementBloc>().add(
+                const ReplacementEvent.resultPushed(),
+              );
+            }
           }
         },
-        child: BlocBuilder<ReplacementBloc, ReplacementState>(
-          builder: (context, state) {
-            if (state.isError) {
-              SchedulerBinding.instance.addPostFrameCallback((_) {
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (BuildContext context) {
-                    return AlertDialog(
-                      title: Text(t.scan.error),
-                      content: Text(t.scan.tryAgain),
-                      actions: <Widget>[
-                        TextButton(
-                          child: Text(t.scan.closeError),
-                          onPressed: () {
-                            context.read<ReplacementBloc>().add(
-                              const ReplacementEvent.alertDialogDismissed(),
-                            );
-                            Navigator.pop(context);
-                          },
-                        ),
-                      ],
-                    );
-                  },
-                );
-              });
-            }
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  t.companyScreen.replecementSectionTitle,
-                  style: TextStyle(
-                    fontSize: TextSize.smallTitle,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: FontFamily.lato,
-                    color: AppColors.text,
-                  ),
-                ),
-                const SizedBox(height: 12.0),
-                SizedBox(
-                  height: 90.0,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 0.0),
-                    itemCount: replacements.length,
-                    itemBuilder: (context, index) {
-                      return Padding(
-                        padding: EdgeInsets.only(right: 11.0),
-                        child: _ReplacementCard(
-                          replacement: replacements[index],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            );
-          },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              t.companyScreen.replecementSectionTitle,
+              style: TextStyle(
+                fontSize: TextSize.smallTitle,
+                fontWeight: FontWeight.w600,
+                fontFamily: FontFamily.lato,
+                color: AppColors.text,
+              ),
+            ),
+            const SizedBox(height: 12.0),
+            SizedBox(
+              height: 90.0,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 0.0),
+                itemCount: replacements.length,
+                itemBuilder: (context, index) {
+                  return Padding(
+                    padding: EdgeInsets.only(right: 11.0),
+                    child: _ReplacementCard(replacement: replacements[index]),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );

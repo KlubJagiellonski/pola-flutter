@@ -19,6 +19,10 @@ dart run build_runner build
 dart run slang
 ```
 
+Teksty interfejsu znajdują się w [polskim](lib/i18n/pl.i18n.json) i [angielskim](lib/i18n/en.i18n.json) pliku JSON. Nowe klucze dodaj do obu plików, a następnie uruchom `dart run slang`.
+
+W menu **Język** można wybrać polski, angielski lub **Jak w systemie**. Aplikacja zapamiętuje wybór. Domyślnie korzysta z pierwszego obsługiwanego języka w ustawieniach systemu. Jeśli żaden nie pasuje, używa języka polskiego.
+
 W trakcie prac nad plikami, które powodują konieczność ponownego uruchomienia build_runnera warto użyc:
 
 ```bash

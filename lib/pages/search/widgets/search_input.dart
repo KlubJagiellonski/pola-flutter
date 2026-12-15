@@ -33,7 +33,7 @@ class SearchInput extends StatelessWidget {
             const Icon(Icons.info_outline, size: 14, color: AppColors.text),
             const SizedBox(width: 4),
             Text(
-              t.search.inputLabel,
+              context.t.search.inputLabel,
               style: const TextStyle(
                 color: AppColors.text,
                 fontSize: TextSize.description,

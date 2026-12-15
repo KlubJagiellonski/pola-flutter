@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -24,6 +23,7 @@ import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/text_size.dart';
 import 'package:pola_flutter/ui/menu_icon_button.dart';
+import 'package:pola_flutter/ui/product_load_error_dialog.dart';
 import 'package:pola_flutter/ui/web_view_dialog.dart';
 import 'package:pola_flutter/config/app_urls.dart';
 
@@ -139,7 +139,7 @@ class MainPageState extends State<MainPage> with RouteAware {
             showWebViewDialog(
               context: context,
               url: AppUrls.aboutPola,
-              title: t.menu.aboutPola,
+              title: (t) => t.menu.aboutPola,
             );
           },
           icon: Assets.icLauncher.image(),
@@ -148,7 +148,7 @@ class MainPageState extends State<MainPage> with RouteAware {
         title: Align(
           alignment: Alignment.centerLeft,
           child: Text(
-            cameraPermissionDenied ? 'Pola' : t.scan.scanning,
+            cameraPermissionDenied ? 'Pola' : context.t.scan.scanning,
             style: TextStyle(
               fontSize: TextSize.newsTitle,
               color: appBarColor,
@@ -185,35 +185,17 @@ class MainPageState extends State<MainPage> with RouteAware {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: <Widget>[
                   Spacer(),
-                  BlocBuilder<ScanBloc, ScanState>(
+                  BlocConsumer<ScanBloc, ScanState>(
                     bloc: _scanBloc,
-                    builder: (context, state) {
-                      if (state.isError) {
-                        SchedulerBinding.instance.addPostFrameCallback((_) {
-                          showDialog(
-                            context: context,
-                            barrierDismissible: false,
-                            builder: (BuildContext context) {
-                              return AlertDialog(
-                                title: Text(t.scan.error),
-                                content: Text(t.scan.tryAgain),
-                                actions: <Widget>[
-                                  TextButton(
-                                    child: Text(t.scan.closeError),
-                                    onPressed: () {
-                                      _scanBloc.add(
-                                        ScanEvent.alertDialogDismissed(),
-                                      );
-                                      Navigator.pop(context);
-                                    },
-                                  ),
-                                ],
-                              );
-                            },
-                          );
-                        });
+                    listenWhen: (previous, current) =>
+                        !previous.isError && current.isError,
+                    listener: (context, state) async {
+                      await showProductLoadErrorDialog(context);
+                      if (mounted) {
+                        _scanBloc.add(const ScanEvent.alertDialogDismissed());
                       }
-
+                    },
+                    builder: (context, state) {
                       return Column(
                         children: [
                           Row(
@@ -272,24 +254,51 @@ class MainPageState extends State<MainPage> with RouteAware {
   }
 
   Widget _buildQrView() {
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: MobileScanner(
-            controller: _camera.scanner,
-            useAppLifecycleState: false,
-            onDetect: (capture) {
-              final List<Barcode> barcodes = capture.barcodes;
-              for (final barcode in barcodes) {
-                final String code = barcode.rawValue!;
-                debugPrint('Barcode found! $code');
-                _scanBloc.add(ScanEvent.barcodeScanned(code));
-              }
-            },
+    return MobileScanner(
+      controller: _camera.scanner,
+      useAppLifecycleState: false,
+      overlayBuilder: (context, constraints) => const ScanBackground(),
+      errorBuilder: _buildScannerError,
+      onDetect: (capture) {
+        final List<Barcode> barcodes = capture.barcodes;
+        for (final barcode in barcodes) {
+          final String code = barcode.rawValue!;
+          debugPrint('Barcode found! $code');
+          _scanBloc.add(ScanEvent.barcodeScanned(code));
+        }
+      },
+    );
+  }
+
+  Widget _buildScannerError(
+    BuildContext context,
+    MobileScannerException error,
+  ) {
+    final strings = context.t.scan;
+    final message = switch (error.errorCode) {
+      MobileScannerErrorCode.permissionDenied => strings.cameraPermissionTitle,
+      MobileScannerErrorCode.unsupported => strings.scanningUnsupported,
+      _ => strings.cameraError,
+    };
+    return ColoredBox(
+      color: Colors.black,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error, color: Colors.white),
+              const SizedBox(height: 16),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white),
+              ),
+            ],
           ),
         ),
-        ScanBackground(),
-      ],
+      ),
     );
   }
 

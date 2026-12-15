@@ -1,0 +1,92 @@
+{
+    "menu": {
+        "aboutPola": "O aplikacji Pola",
+        "aboutClub": " O Klubie Jagiellońskim",
+        "instruction": "Jak oceniamy Firmy",
+        "partners": "Partnerzy",
+        "polasFriends": "Przyjaciele Poli",
+        "rateUS": "Oceń Polę",
+        "team": "Zespół",
+        "language": "Język",
+        "systemDefault": "Jak w systemie",
+        "polish": "Polski",
+        "english": "English",
+        "languageSaveError": "Nie udało się zapisać wybranego języka. Spróbuj ponownie.",
+        "findUs": "Znajdź nas tutaj",
+        "footer": "Aplikacja Pola \n© Klub Jagielloński",
+        "version": "wer. $version"
+    },
+    "companyScreen": {
+        "ourRating": "Nasza ocena:",
+        "gradingCriteria": "Kryteria oceniania:",
+        "polishCapital": "Polski kapitał",
+        "producedInPoland": "Produkuje w Polsce",
+        "researchInPoland": "Prowadzi obszar badań i rozwoju w Polsce",
+        "registeredInPoland": "Zarejestrowana w Polsce",
+        "notConcernPart":"Nie jest częścią zagranicznego koncernu",
+        "seeMore":" zobacz więcej",
+        "seeLess":" zobacz mniej",
+        "points":"$score pkt",
+        "companyFriend": " Ta firma jest przyjacielem Poli",
+        "polaFriends": "Przyjaciele Poli",
+        "companyUnverified": "Niestety, ta firma nie została jeszcze zweryfikowana, więc nie możemy wyświetlić jej oceny. Stale rozszerzamy naszą bazę, aby uwzględnić więcej firm.",
+        "thankYou": "Dziękujemy za cierpliwość!",
+        "replecementSectionTitle": "Niska punktacja. Zobacz polskie alternatywy:"
+    },
+    "scan": {
+        "scanning": "Skanowanie",
+        "tryAgain": "Niestety nie udało się pobrać danych. Spróbuj ponownie.",
+        "pkt":" pkt",
+        "wait": "Proszę czekać, trwa ładowanie...",
+        "lastScans": "Ostatnie skany:",
+        "error": "Wystąpił błąd",
+        "closeError": "Zamknij.",
+        "search": "Wyszukaj",
+        "scanningUnsupported": "To urządzenie nie obsługuje skanowania kodów kreskowych.",
+        "cameraError": "Nie udało się uruchomić aparatu.",
+        "cameraPermissionTitle": "Brak dostępu do aparatu",
+        "cameraPermissionDescription": "Aby zeskanować produkt, aplikacja potrzebuje dostępu do aparatu. Możesz włączyć to uprawnienie w ustawieniach Twojego urządzenia.",
+        "cameraPermissionAction": "Przyznaj dostęp",
+        "cameraSettingsError": "Nie udało się otworzyć ustawień. Otwórz je ręcznie, aby przyznać Poli dostęp do aparatu.",
+        "enterEan": "Wpisz kod EAN z opakowania"
+    },
+    "search": {
+        "title": "Wyszukaj",
+        "historyTitle": "Historia",
+        "inputLabel": "Nazwa produktu / kod EAN",
+        "hint": "Wyszukaj",
+        "historyHint": "Wyszukaj produkt w historii",
+        "recentSearches": "Ostatnie wyszukiwania:",
+        "fullHistory": "Pełna historia:",
+        "clear": "Wyczyść",
+        "resultsCount(param=count)": {
+            "one": "Znaleziono $count wynik:",
+            "few": "Znaleziono $count wyniki:",
+            "other": "Znaleziono $count wyników:"
+        },
+        "noResults": "Brak wyników",
+        "emptyHistory": "Brak historii produktów",
+        "noHistoryResults": "Brak produktów pasujących do wyszukiwania",
+        "error": "Nie udało się pobrać wyników.",
+        "retry": "Spróbuj ponownie",
+        "openError": "Nie udało się otworzyć produktu."
+    },
+    "news": {
+        "title": "Wiadomości"
+    },
+    "tabs": {
+        "search": "Wyszukaj",
+        "news": "Aktualności"
+    },
+    "reportScreen": {
+        "title": "Zgłoś błąd",
+        "descriptionLabel": "Opis zgłoszenia:",
+        "hint": "Zamieść tu dodatkowe informacje",
+        "attachSystemInfo": "Załącz informacje o twoim systemie (opcjonalne)",
+        "send": "Wyślij",
+        "successTitle": "Dziękujemy!",
+        "successMessage": "Twoje zgłoszenie zostało wysłane.",
+        "errorMessage": "Nie udało się wysłać zgłoszenia. Spróbuj ponownie.",
+        "descriptionRequired": "Opis zgłoszenia jest wymagany."
+    }
+}

@@ -32,13 +32,13 @@ class _PolaTabControllerState extends State<PolaTabController> {
               icon: _selectedIndex == 0
                   ? Assets.tabs.searchBackground.svg()
                   : Assets.tabs.search.svg(),
-              label: t.tabs.search,
+              label: context.t.tabs.search,
             ),
             BottomNavigationBarItem(
               icon: _selectedIndex == 1
                   ? Assets.tabs.newsBackground.svg()
                   : Assets.tabs.news.svg(),
-              label: t.tabs.news,
+              label: context.t.tabs.news,
             ),
           ],
           onTap: _onItemTapped,
@@ -55,7 +55,7 @@ class _PolaTabControllerState extends State<PolaTabController> {
       isActive: _selectedIndex == 0,
     ),
     WebViewTab(
-      title: t.news.title,
+      title: context.t.news.title,
       url: AppUrls.news,
       pageKey: _newsWebViewPageKey,
     ),

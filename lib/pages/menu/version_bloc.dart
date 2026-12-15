@@ -25,6 +25,6 @@ class VersionBloc extends Bloc<VersionEvent, VersionState> {
     PackageInfo packageInfo = await PackageInfo.fromPlatform();
     String version = packageInfo.version;
     String buildNumber = packageInfo.buildNumber;
-    emit(state.copyWith(version: 'ver $version ($buildNumber)'));
+    emit(state.copyWith(version: '$version ($buildNumber)'));
   }
 }
