@@ -27,8 +27,6 @@ class DetailContent extends StatelessWidget {
     final productId = searchResult.productId;
     if (company == null) {
       final code = searchResult.code?.trim();
-      // The API also returns informational cards for books and internal codes.
-      // Only type_red asks for details about a missing product.
       final requestsProduct = report?.buttonType == 'type_red';
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 17.0, vertical: 8.0),
