@@ -93,10 +93,8 @@ class _ScanNavigatorState extends State<ScanNavigator> {
         return MaterialPageRoute(builder: (_) => DialPadPage());
       case '/search':
         return MaterialPageRoute(builder: (_) => const SearchPage());
-      case '/report':
-        return MaterialPageRoute(
-          builder: (_) => ReportPage(productId: args is int ? args : null),
-        );
+      case '/report' when args is ReportArguments:
+        return MaterialPageRoute(builder: (_) => ReportPage(arguments: args));
       default:
         return MaterialPageRoute(
           builder: (_) => MainPage(
