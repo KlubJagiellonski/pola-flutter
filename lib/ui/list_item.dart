@@ -12,7 +12,7 @@ class ResultListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ProductListItem(
-      score: searchResult.companies?.first.plScore ?? 0,
+      score: searchResult.companies?.firstOrNull?.plScore,
       title: searchResult.name ?? '',
     );
   }
