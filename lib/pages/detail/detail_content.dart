@@ -133,7 +133,11 @@ class _ReportButton extends StatelessWidget {
           const SizedBox(height: 12.0),
           ElevatedButton(
             onPressed: () {
-              Navigator.of(context).pushNamed('/report', arguments: arguments);
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ReportPage(arguments: arguments),
+                ),
+              );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.defaultRed,

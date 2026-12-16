@@ -59,6 +59,11 @@
         "retry": "Spróbuj ponownie",
         "openError": "Nie udało się otworzyć produktu."
     },
+    "productLink": {
+        "title": "Produkt",
+        "invalid": "Ten link nie zawiera prawidłowego kodu produktu.",
+        "loading": "Wczytywanie produktu"
+    },
     "news": {
         "title": "Wiadomości"
     },
