@@ -11,10 +11,22 @@ import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/fonts.gen.dart';
 import 'package:pola_flutter/theme/text_size.dart';
 
-class ReportPage extends StatefulWidget {
+class ReportArguments {
   final int? productId;
+  final String? unknownProductCode;
 
-  const ReportPage({super.key, this.productId});
+  const ReportArguments.correction(this.productId) : unknownProductCode = null;
+
+  const ReportArguments.unknownProduct({
+    required int this.productId,
+    required String barcode,
+  }) : unknownProductCode = barcode;
+}
+
+class ReportPage extends StatefulWidget {
+  final ReportArguments arguments;
+
+  const ReportPage({super.key, required this.arguments});
 
   @override
   State<ReportPage> createState() => _ReportPageState();
@@ -31,9 +43,12 @@ class _ReportPageState extends State<ReportPage> {
 
   @override
   Widget build(BuildContext context) {
+    final barcode = widget.arguments.unknownProductCode;
     return BlocProvider(
-      create: (context) =>
-          ReportBloc(context.read<PolaApi>(), productId: widget.productId),
+      create: (context) => ReportBloc(
+        context.read<PolaApi>(),
+        productId: widget.arguments.productId,
+      ),
       child: BlocConsumer<ReportBloc, ReportState>(
         listenWhen: (prev, curr) =>
             prev.requestState != ReportRequestState.success &&
@@ -48,7 +63,9 @@ class _ReportPageState extends State<ReportPage> {
             backgroundColor: Colors.white,
             appBar: AppBar(
               title: Text(
-                t.reportScreen.title,
+                barcode == null
+                    ? t.reportScreen.title
+                    : t.reportScreen.productTitle,
                 style: TextStyle(
                   color: AppColors.text,
                   fontSize: TextSize.newsTitle,
@@ -71,6 +88,7 @@ class _ReportPageState extends State<ReportPage> {
                     )
                   : _FormView(
                       t: t,
+                      barcode: barcode,
                       controller: _controller,
                       attachSystemInfo: state.attachSystemInfo,
                       requestState: state.requestState,
@@ -94,6 +112,7 @@ class _ReportPageState extends State<ReportPage> {
 
 class _FormView extends StatelessWidget {
   final Translations t;
+  final String? barcode;
   final TextEditingController controller;
   final bool attachSystemInfo;
   final ReportRequestState requestState;
@@ -103,6 +122,7 @@ class _FormView extends StatelessWidget {
 
   const _FormView({
     required this.t,
+    required this.barcode,
     required this.controller,
     required this.attachSystemInfo,
     required this.requestState,
@@ -124,6 +144,10 @@ class _FormView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (barcode case final code?) ...[
+                  _ProductBarcode(code),
+                  const SizedBox(height: 24),
+                ],
                 Padding(
                   padding: const EdgeInsets.only(left: 8.0),
                   child: Text(
@@ -143,7 +167,10 @@ class _FormView extends StatelessWidget {
                   enabled: requestState != ReportRequestState.loading,
                   onChanged: onDescriptionChanged,
                   decoration: InputDecoration(
-                    hintText: t.reportScreen.hint,
+                    hintText: barcode == null
+                        ? t.reportScreen.hint
+                        : t.reportScreen.productHint,
+                    hintMaxLines: 3,
                     hintStyle: TextStyle(
                       color: AppColors.inactive,
                       fontFamily: FontFamily.lato,
@@ -182,12 +209,14 @@ class _FormView extends StatelessWidget {
                     children: [
                       CircleCheckbox(checked: attachSystemInfo),
                       const SizedBox(width: 8.0),
-                      Text(
-                        t.reportScreen.attachSystemInfo,
-                        style: TextStyle(
-                          fontSize: TextSize.smallTitle,
-                          fontFamily: FontFamily.lato,
-                          color: AppColors.inactive,
+                      Flexible(
+                        child: Text(
+                          t.reportScreen.attachSystemInfo,
+                          style: TextStyle(
+                            fontSize: TextSize.smallTitle,
+                            fontFamily: FontFamily.lato,
+                            color: AppColors.inactive,
+                          ),
                         ),
                       ),
                     ],
@@ -239,6 +268,47 @@ class _FormView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ProductBarcode extends StatelessWidget {
+  const _ProductBarcode(this.code);
+
+  final String code;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.textField,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.barcode_reader, color: AppColors.text),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                Text(t.reportScreen.barcode),
+                Text(
+                  code,
+                  style: const TextStyle(
+                    fontSize: TextSize.mediumTitle,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

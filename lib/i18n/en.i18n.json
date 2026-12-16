@@ -73,6 +73,10 @@
     },
     "reportScreen": {
         "title": "Zgłoś błąd",
+        "productTitle": "Zgłoś produkt",
+        "productPrompt": "Pomóż nam uzupełnić bazę produktów.",
+        "productHint": "Podaj nazwę produktu i producenta",
+        "barcode": "Kod EAN",
         "descriptionLabel": "Opis zgłoszenia:",
         "hint": "Zamieść tu dodatkowe informacje",
         "attachSystemInfo": "Załącz informacje o twoim systemie (opcjonalne)",

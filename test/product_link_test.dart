@@ -77,7 +77,9 @@ void main() {
     await tester.ensureVisible(reportButton);
     await tester.tap(reportButton);
     await tester.pumpAndSettle();
-    expect(tester.widget<ReportPage>(find.byType(ReportPage)).productId, 42);
+    final report = tester.widget<ReportPage>(find.byType(ReportPage));
+    expect(report.arguments.productId, 42);
+    expect(report.arguments.unknownProductCode, isNull);
   });
 
   testWidgets('a product link with duplicate EANs is invalid', (tester) async {
