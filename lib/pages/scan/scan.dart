@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -185,35 +184,32 @@ class MainPageState extends State<MainPage> with RouteAware {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: <Widget>[
                   Spacer(),
-                  BlocBuilder<ScanBloc, ScanState>(
+                  BlocConsumer<ScanBloc, ScanState>(
                     bloc: _scanBloc,
-                    builder: (context, state) {
-                      if (state.isError) {
-                        SchedulerBinding.instance.addPostFrameCallback((_) {
-                          showDialog(
-                            context: context,
-                            barrierDismissible: false,
-                            builder: (BuildContext context) {
-                              return AlertDialog(
-                                title: Text(t.scan.error),
-                                content: Text(t.scan.tryAgain),
-                                actions: <Widget>[
-                                  TextButton(
-                                    child: Text(t.scan.closeError),
-                                    onPressed: () {
-                                      _scanBloc.add(
-                                        ScanEvent.alertDialogDismissed(),
-                                      );
-                                      Navigator.pop(context);
-                                    },
-                                  ),
-                                ],
-                              );
-                            },
-                          );
-                        });
+                    listenWhen: (previous, current) =>
+                        !previous.isError && current.isError,
+                    listener: (context, state) async {
+                      if (widget.scanTabActive.value) {
+                        await showDialog<void>(
+                          context: context,
+                          barrierDismissible: false,
+                          builder: (context) => AlertDialog(
+                            title: Text(t.scan.error),
+                            content: Text(t.scan.tryAgain),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: Text(t.scan.closeError),
+                              ),
+                            ],
+                          ),
+                        );
                       }
-
+                      if (mounted) {
+                        _scanBloc.add(ScanEvent.alertDialogDismissed());
+                      }
+                    },
+                    builder: (context, state) {
                       return Column(
                         children: [
                           Row(
