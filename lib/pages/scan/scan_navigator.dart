@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pola_flutter/models/search_result.dart';
 import 'package:pola_flutter/pages/detail/detail.dart';
 import 'package:pola_flutter/pages/dialpad/dialpad.dart';
-import 'package:pola_flutter/pages/report/report_page.dart';
 import 'package:pola_flutter/pages/scan/scan.dart';
 import 'package:pola_flutter/pages/search/search_page.dart';
 
@@ -93,10 +92,6 @@ class _ScanNavigatorState extends State<ScanNavigator> {
         return MaterialPageRoute(builder: (_) => DialPadPage());
       case '/search':
         return MaterialPageRoute(builder: (_) => const SearchPage());
-      case '/report':
-        return MaterialPageRoute(
-          builder: (_) => ReportPage(productId: args is int ? args : null),
-        );
       default:
         return MaterialPageRoute(
           builder: (_) => MainPage(

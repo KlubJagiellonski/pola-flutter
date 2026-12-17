@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pola_flutter/i18n/strings.g.dart';
 import 'package:pola_flutter/models/company.dart';
 import 'package:pola_flutter/models/replacement.dart';
-import 'package:pola_flutter/models/report.dart';
 import 'package:pola_flutter/models/search_result.dart';
+import 'package:pola_flutter/pages/report/report_page.dart';
 import 'package:pola_flutter/preview/company_choice.dart';
 import 'package:pola_flutter/preview/sample_scans.dart';
 import 'package:pola_flutter/theme/assets.gen.dart';
@@ -23,14 +24,35 @@ class DetailContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (searchResult.companies == null || searchResult.companies!.isEmpty) {
+    final company = searchResult.companies?.firstOrNull;
+    final report = searchResult.report;
+    final productId = searchResult.productId;
+    if (company == null) {
+      final code = searchResult.code?.trim();
+      final requestsProduct = report?.buttonType == 'type_red';
       return Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Text(searchResult.altText ?? ""),
+        padding: const EdgeInsets.symmetric(horizontal: 17.0, vertical: 8.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(searchResult.altText ?? ''),
+            if (requestsProduct &&
+                productId != null &&
+                productId > 0 &&
+                code != null &&
+                code.isNotEmpty)
+              _ReportButton(
+                message: t.reportScreen.productPrompt,
+                label: t.reportScreen.productTitle,
+                arguments: ReportArguments.unknownProduct(
+                  productId: productId,
+                  barcode: code,
+                ),
+              ),
+          ],
+        ),
       );
     }
-
-    final company = searchResult.companies!.first;
 
     final logotypes = company.logotypes();
     final hasLogo = logotypes.isNotEmpty;
@@ -65,17 +87,18 @@ class DetailContent extends StatelessWidget {
               if (hasLogo)
                 Logotypes(logotypes: logotypes, searchResult: searchResult),
               const SizedBox(height: 26.0),
-              if (hasLogo && searchResult.report != null)
+              if (hasLogo && report != null)
                 Divider(
                   thickness: 1.0,
                   color: AppColors.divider,
                   indent: 0,
                   endIndent: 0,
                 ),
-              if (searchResult.report != null)
+              if (report != null)
                 _ReportButton(
-                  productId: searchResult.productId,
-                  report: searchResult.report!,
+                  message: report.text,
+                  label: report.buttonText,
+                  arguments: ReportArguments.correction(productId),
                 ),
             ],
           ),
@@ -86,10 +109,15 @@ class DetailContent extends StatelessWidget {
 }
 
 class _ReportButton extends StatelessWidget {
-  final int? productId;
-  final Report report;
+  final String message;
+  final String label;
+  final ReportArguments arguments;
 
-  const _ReportButton({required this.productId, required this.report});
+  const _ReportButton({
+    required this.message,
+    required this.label,
+    required this.arguments,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +127,7 @@ class _ReportButton extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            report.text,
+            message,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: TextSize.mediumTitle,
@@ -110,7 +138,11 @@ class _ReportButton extends StatelessWidget {
           const SizedBox(height: 12.0),
           ElevatedButton(
             onPressed: () {
-              Navigator.of(context).pushNamed('/report', arguments: productId);
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ReportPage(arguments: arguments),
+                ),
+              );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.defaultRed,
@@ -120,7 +152,7 @@ class _ReportButton extends StatelessWidget {
               ),
             ),
             child: Text(
-              report.buttonText,
+              label,
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: TextSize.mediumTitle,
@@ -173,29 +205,19 @@ class DetailItem extends StatelessWidget {
 
 extension on Company {
   List<Logotype> logotypes() {
-    final brands = this.brands;
-    var logotypes = <Logotype>[];
-    if (brands != null) {
-      logotypes = brands
-          .map((brand) {
-            final logotypeUrl = brand.logotypeUrl;
-            final websiteUrl = brand.websiteUrl;
-            if (logotypeUrl == null || websiteUrl == null) {
-              return null;
-            }
-            return Logotype(logotypeUrl, websiteUrl);
-          })
-          .where((logotype) => logotype != null)
-          .cast<Logotype>()
-          .toList();
+    final logos = <Logotype>[];
+
+    void addLogo(String? image, String? website, String? name) {
+      final url = image?.trim();
+      if (url == null || url.isEmpty) return;
+      logos.add(Logotype(url, website, name: name));
     }
 
-    final companyLogotypeUrl = logotypeUrl;
-    final companyWebsiteUrl = officialUrl;
-    if (companyLogotypeUrl != null && companyWebsiteUrl != null) {
-      logotypes.insert(0, Logotype(companyLogotypeUrl, companyWebsiteUrl));
+    addLogo(logotypeUrl, officialUrl, name);
+    for (final brand in brands ?? []) {
+      addLogo(brand.logotypeUrl, brand.websiteUrl, brand.name);
     }
-    return logotypes;
+    return logos;
   }
 
   CompanyScoreData? _scoreData(

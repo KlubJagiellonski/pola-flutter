@@ -21,7 +21,7 @@ class ResultListItem extends StatelessWidget {
       return ValueListenableBuilder(
         valueListenable: choice,
         builder: (_, selection, _) => ProductListItem(
-          score: searchResult.companies?.first.plScore ?? 0,
+          score: searchResult.companies?.firstOrNull?.plScore,
           title: searchResult.name ?? '',
           trailing: selection == null
               ? Assets.scan.showMore.svg()
@@ -30,7 +30,7 @@ class ResultListItem extends StatelessWidget {
       );
     }
     return ProductListItem(
-      score: searchResult.companies?.first.plScore ?? 0,
+      score: searchResult.companies?.firstOrNull?.plScore,
       title: searchResult.name ?? '',
     );
   }
