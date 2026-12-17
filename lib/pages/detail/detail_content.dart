@@ -8,6 +8,7 @@ import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/fonts.gen.dart';
 import 'package:pola_flutter/theme/text_size.dart';
+import 'package:pola_flutter/ui/company_choice.dart';
 
 import 'company_score_widget.dart';
 import 'expandandable_text.dart';
@@ -71,7 +72,7 @@ class DetailContent extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 22.0),
                   child: ExpandableText(company.description ?? ""),
                 ),
-                if (hasLogo)
+                if (hasLogo && (company.name?.trim().isEmpty ?? true))
                   Divider(
                     thickness: 1.0,
                     color: AppColors.divider,
@@ -79,6 +80,7 @@ class DetailContent extends StatelessWidget {
                     endIndent: 0,
                   ),
               ],
+              ChoiceSection(company.name),
               if (hasLogo)
                 Logotypes(logotypes: logotypes, searchResult: searchResult),
               const SizedBox(height: 26.0),

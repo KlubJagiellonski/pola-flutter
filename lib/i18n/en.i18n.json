@@ -27,6 +27,15 @@
         "thankYou": "Dziękujemy za cierpliwość!",
         "replecementSectionTitle": "Niska punktacja. Zobacz polskie alternatywy:"
     },
+    "companyChoice": {
+        "title": "Mój wybór",
+        "prefer": "Preferuję",
+        "avoid": "Unikam",
+        "remove": "Usuń oznaczenie",
+        "hint": "Oznaczenie dotyczy wszystkich produktów tej firmy. Widzisz je tylko Ty.",
+        "saveError": "Nie udało się zapisać wyboru. Spróbuj ponownie.",
+        "badge": "$company — $choice"
+    },
     "scan": {
         "scanning": "Skanowanie",
         "tryAgain": "Niestety nie udało się pobrać danych. Spróbuj ponownie.",
