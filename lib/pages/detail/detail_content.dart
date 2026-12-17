@@ -4,12 +4,11 @@ import 'package:pola_flutter/models/company.dart';
 import 'package:pola_flutter/models/replacement.dart';
 import 'package:pola_flutter/models/search_result.dart';
 import 'package:pola_flutter/pages/report/report_page.dart';
-import 'package:pola_flutter/preview/company_choice.dart';
-import 'package:pola_flutter/preview/sample_scans.dart';
 import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/fonts.gen.dart';
 import 'package:pola_flutter/theme/text_size.dart';
+import 'package:pola_flutter/ui/company_choice.dart';
 
 import 'company_score_widget.dart';
 import 'expandandable_text.dart';
@@ -73,7 +72,7 @@ class DetailContent extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 22.0),
                   child: ExpandableText(company.description ?? ""),
                 ),
-                if (hasLogo)
+                if (hasLogo && (company.name?.trim().isEmpty ?? true))
                   Divider(
                     thickness: 1.0,
                     color: AppColors.divider,
@@ -81,9 +80,7 @@ class DetailContent extends StatelessWidget {
                     endIndent: 0,
                   ),
               ],
-              if (showCompanyPreview)
-                if (sampleScans.choiceFor(searchResult) case final choice?)
-                  ChoiceSection(choice),
+              ChoiceSection(company.name),
               if (hasLogo)
                 Logotypes(logotypes: logotypes, searchResult: searchResult),
               const SizedBox(height: 26.0),

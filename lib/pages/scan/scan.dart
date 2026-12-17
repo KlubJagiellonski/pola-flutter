@@ -20,7 +20,6 @@ import 'package:pola_flutter/pages/scan/scan_vibration.dart';
 import 'package:pola_flutter/pages/scan/torch_button.dart';
 import 'package:pola_flutter/pages/scan/reset_button.dart';
 import 'package:pola_flutter/pages/scan/torch_controller.dart';
-import 'package:pola_flutter/preview/sample_scans.dart';
 import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/text_size.dart';
@@ -96,7 +95,6 @@ class MainPageState extends State<MainPage> with RouteAware {
   }
 
   void _syncCameraVisibility() {
-    if (showCompanyPreview) return;
     _camera.setVisible(widget.scanTabActive.value && !_childRoutePushed);
   }
 
@@ -190,9 +188,6 @@ class MainPageState extends State<MainPage> with RouteAware {
                   BlocBuilder<ScanBloc, ScanState>(
                     bloc: _scanBloc,
                     builder: (context, state) {
-                      if (showCompanyPreview) {
-                        state = state.copyWith(list: sampleScans.results);
-                      }
                       if (state.isError) {
                         SchedulerBinding.instance.addPostFrameCallback((_) {
                           showDialog(
@@ -240,12 +235,6 @@ class MainPageState extends State<MainPage> with RouteAware {
                                   if (state.list.isNotEmpty)
                                     ResetButton(
                                       onTap: () {
-                                        if (showCompanyPreview) {
-                                          setState(
-                                            () => sampleScans.results = [],
-                                          );
-                                          return;
-                                        }
                                         _scanBloc.add(
                                           ScanEvent.resetScannedCompaniesButton(),
                                         );
@@ -254,7 +243,6 @@ class MainPageState extends State<MainPage> with RouteAware {
                                   TorchButton(
                                     isTorchOn: state.isTorchOn,
                                     onTap: () {
-                                      if (showCompanyPreview) return;
                                       _scanBloc.add(ScanEvent.torchSwitched());
                                     },
                                   ),
@@ -284,18 +272,6 @@ class MainPageState extends State<MainPage> with RouteAware {
   }
 
   Widget _buildQrView() {
-    if (showCompanyPreview) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          SampleCamera(
-            code: sampleScans.nextCode,
-            onScan: () => setState(sampleScans.scanNext),
-          ),
-          const IgnorePointer(child: ScanBackground()),
-        ],
-      );
-    }
     return Stack(
       children: [
         Positioned.fill(

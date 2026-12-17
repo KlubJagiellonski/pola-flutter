@@ -5,6 +5,7 @@ import 'package:pola_flutter/pages/search/search_bloc.dart';
 import 'package:pola_flutter/pages/search/search_event.dart';
 import 'package:pola_flutter/pages/search/search_state.dart';
 import 'package:pola_flutter/theme/colors.dart';
+import 'package:pola_flutter/ui/company_choice.dart';
 import 'package:pola_flutter/ui/product_list_item.dart';
 
 class ProductSearchTile extends StatelessWidget {
@@ -37,7 +38,8 @@ class ProductSearchTile extends StatelessWidget {
                 },
           trailing: isOpening
               ? const SizedBox(child: CircularProgressIndicator())
-              : const Icon(Icons.chevron_right, color: AppColors.text),
+              : companyChoiceBadges(context, [product.company?.name]) ??
+                    const Icon(Icons.chevron_right, color: AppColors.text),
         );
       },
     );

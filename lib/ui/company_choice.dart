@@ -1,56 +1,94 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pola_flutter/data/company_preferences.dart';
+import 'package:pola_flutter/i18n/strings.g.dart';
 import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/fonts.gen.dart';
 import 'package:pola_flutter/theme/text_size.dart';
 
-enum CompanyChoice {
-  prefer('Preferuję', Icons.star_rounded, Color(0xFF00664F), Color(0xFFE0F4EC)),
-  avoid('Unikam', Icons.block_rounded, Color(0xFF66418B), Color(0xFFF0E8F9));
+extension on CompanyChoice {
+  String get label => switch (this) {
+    CompanyChoice.prefer => t.companyChoice.prefer,
+    CompanyChoice.avoid => t.companyChoice.avoid,
+  };
 
-  const CompanyChoice(this.label, this.icon, this.ink, this.tint);
-  final String label;
-  final IconData icon;
-  final Color ink;
-  final Color tint;
+  IconData get icon =>
+      this == CompanyChoice.prefer ? Icons.star_rounded : Icons.block_rounded;
+
+  Color get ink => this == CompanyChoice.prefer
+      ? const Color(0xFF00664F)
+      : const Color(0xFF66418B);
+
+  Color get tint => this == CompanyChoice.prefer
+      ? const Color(0xFFE0F4EC)
+      : const Color(0xFFF0E8F9);
 }
 
 class ChoiceSection extends StatelessWidget {
-  const ChoiceSection(this.choice, {super.key});
-  final ValueNotifier<CompanyChoice?> choice;
+  const ChoiceSection(this.companyName, {super.key});
+  final String? companyName;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: choice,
-    builder: (context, current, _) => Column(
+  Widget build(BuildContext context) {
+    final name = companyName?.trim();
+    if (name == null || name.isEmpty) return const SizedBox.shrink();
+    final current = context.select(
+      (CompanyPreferences prefs) => prefs.choiceFor(name),
+    );
+
+    Future<void> select(CompanyChoice? choice) async {
+      final saved = await context.read<CompanyPreferences>().toggle(
+        name,
+        choice,
+      );
+      if (!saved && context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(t.companyChoice.saveError)));
+      }
+    }
+
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Divider(height: 1, thickness: 1, color: AppColors.divider),
         const SizedBox(height: 6),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const _ChoiceHeading(),
-            if (current != null)
-              TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF595861),
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  minimumSize: const Size(44, 44),
-                ),
-                onPressed: () => choice.value = null,
-                child: const Text(
-                  'Usuń oznaczenie',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontFamily: FontFamily.lato,
-                    fontWeight: FontWeight.w600,
-                    decoration: TextDecoration.underline,
-                  ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Wrap(
+            runAlignment: WrapAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                t.companyChoice.title,
+                style: const TextStyle(
+                  fontFamily: FontFamily.lato,
+                  color: AppColors.text,
+                  fontSize: TextSize.mediumTitle,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-          ],
+              if (current != null)
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF595861),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    minimumSize: const Size(44, 44),
+                  ),
+                  onPressed: () => select(null),
+                  child: Text(
+                    t.companyChoice.remove,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontFamily: FontFamily.lato,
+                      fontWeight: FontWeight.w600,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 4),
         LayoutBuilder(
@@ -72,8 +110,7 @@ class ChoiceSection extends StatelessWidget {
                       selected: current == option,
                       child: OutlinedButton(
                         key: ValueKey(option),
-                        onPressed: () =>
-                            choice.value = current == option ? null : option,
+                        onPressed: () => select(option),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(0, 48),
                           padding: const EdgeInsets.symmetric(
@@ -129,10 +166,10 @@ class ChoiceSection extends StatelessWidget {
           },
         ),
         const SizedBox(height: 14),
-        const Row(
+        Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
+            const Padding(
               padding: EdgeInsets.only(top: 1),
               child: Icon(
                 Icons.lock_outline_rounded,
@@ -140,11 +177,11 @@ class ChoiceSection extends StatelessWidget {
                 color: Color(0xFF62616A),
               ),
             ),
-            SizedBox(width: 7),
+            const SizedBox(width: 7),
             Expanded(
               child: Text(
-                'Oznaczenie dotyczy wszystkich produktów tej firmy. Widzisz je tylko Ty.',
-                style: TextStyle(
+                t.companyChoice.hint,
+                style: const TextStyle(
                   fontFamily: FontFamily.lato,
                   fontSize: 13,
                   height: 1.4,
@@ -155,47 +192,55 @@ class ChoiceSection extends StatelessWidget {
           ],
         ),
       ],
-    ),
-  );
+    );
+  }
 }
 
-class _ChoiceHeading extends StatelessWidget {
-  const _ChoiceHeading();
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: 48),
-    child: const Column(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          'Mój wybór',
-          style: TextStyle(
-            fontFamily: FontFamily.lato,
-            color: AppColors.text,
-            fontSize: TextSize.mediumTitle,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ],
-    ),
+Widget? companyChoiceBadges(BuildContext context, Iterable<String?> names) {
+  final badges = <Widget>[];
+  final companies = names.nonNulls.toSet();
+  for (final name in companies) {
+    final choice = context.select(
+      (CompanyPreferences prefs) => prefs.choiceFor(name),
+    );
+    if (choice != null) {
+      badges.add(
+        ChoiceBadge(choice, company: name, compact: companies.length > 1),
+      );
+    }
+  }
+  if (badges.isEmpty) return null;
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [...badges, Assets.scan.showMore.svg()],
   );
 }
 
 class ChoiceBadge extends StatelessWidget {
-  const ChoiceBadge(this.choice, {super.key});
+  const ChoiceBadge(
+    this.choice, {
+    required this.company,
+    required this.compact,
+    super.key,
+  });
   final CompanyChoice choice;
+  final String company;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final compact =
+    final iconOnly =
+        compact ||
         MediaQuery.sizeOf(context).width < 355 ||
         MediaQuery.textScalerOf(context).scale(12) > 15;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Semantics(
-          label: choice.label,
+    final label = t.companyChoice.badge(company: company, choice: choice.label);
+    return Padding(
+      padding: const EdgeInsets.only(right: 4),
+      child: Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: Semantics(
+          label: label,
           excludeSemantics: true,
           child: DecoratedBox(
             decoration: ShapeDecoration(
@@ -205,13 +250,13 @@ class ChoiceBadge extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.symmetric(
                 vertical: 5,
-                horizontal: compact ? 5 : 9,
+                horizontal: iconOnly ? 5 : 9,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(choice.icon, size: 15, color: choice.ink),
-                  if (!compact) ...[
+                  if (!iconOnly) ...[
                     const SizedBox(width: 4),
                     Text(
                       choice.label,
@@ -228,9 +273,7 @@ class ChoiceBadge extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 4),
-        Assets.scan.showMore.svg(),
-      ],
+      ),
     );
   }
 }

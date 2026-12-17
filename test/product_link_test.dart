@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mockito/mockito.dart';
 import 'package:pola_flutter/analytics/pola_analytics.dart';
 import 'package:pola_flutter/data/api_response.dart';
+import 'package:pola_flutter/data/company_preferences.dart';
 import 'package:pola_flutter/data/pola_api_repository.dart';
 import 'package:pola_flutter/data/product_history_repository.dart';
 import 'package:pola_flutter/main.dart';
@@ -15,6 +16,7 @@ import 'package:pola_flutter/pages/detail/product_link_state.dart';
 import 'package:pola_flutter/pages/report/report_page.dart';
 import 'package:pola_flutter/pages/scan/scan_vibration.dart';
 import 'package:pola_flutter/pola_tab_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'analytics/mock_analytics_provider.dart';
 
@@ -139,16 +141,22 @@ Future<void> _launchWithLink(
   _PolaApi api,
   MockAnalyticsProvider analytics, {
   Stream<Uri> productLinks = const Stream.empty(),
-}) => tester.pumpWidget(
-  PolaApp(
-    polaApi: api,
-    analytics: PolaAnalytics(provider: analytics),
-    scanVibration: ScanVibrationImpl(),
-    productHistoryRepository: _UnusedProductHistoryRepository(),
-    initialProductLink: initialProductLink,
-    productLinks: productLinks,
-  ),
-);
+}) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final choices = CompanyPreferences(prefs);
+  await tester.pumpWidget(
+    PolaApp(
+      companyPreferences: choices,
+      polaApi: api,
+      analytics: PolaAnalytics(provider: analytics),
+      scanVibration: ScanVibrationImpl(),
+      productHistoryRepository: _UnusedProductHistoryRepository(),
+      initialProductLink: initialProductLink,
+      productLinks: productLinks,
+    ),
+  );
+}
 
 class _PolaApi extends Fake implements PolaApi {
   _PolaApi({this.waitForResponse});

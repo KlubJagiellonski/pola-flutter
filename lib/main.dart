@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pola_flutter/analytics/pola_analytics.dart';
 import 'package:pola_flutter/config/firebase_config.dart';
+import 'package:pola_flutter/data/company_preferences.dart';
 import 'package:pola_flutter/data/device_id_service.dart';
 import 'package:pola_flutter/data/pola_api_repository.dart';
 import 'package:pola_flutter/data/product_history_repository.dart';
@@ -18,6 +19,7 @@ import 'package:pola_flutter/firebase_options.dart';
 import 'package:pola_flutter/pages/scan/scan_vibration.dart';
 import 'package:pola_flutter/ui/flavor_banner.dart';
 import 'package:logging/logging.dart' as logging;
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _appFlavor = String.fromEnvironment(
   'FLUTTER_APP_FLAVOR',
@@ -49,6 +51,9 @@ Future<void> main() async {
       analytics: PolaAnalytics.instance(),
       scanVibration: ScanVibrationImpl(),
       productHistoryRepository: productHistoryRepository,
+      companyPreferences: CompanyPreferences(
+        await SharedPreferences.getInstance(),
+      ),
       initialProductLink: await initialLink,
       productLinks: appLinks?.uriLinkStream ?? const Stream.empty(),
     ),
@@ -74,6 +79,7 @@ class PolaApp extends StatefulWidget {
   final PolaAnalytics analytics;
   final ScanVibration scanVibration;
   final ProductHistoryRepository productHistoryRepository;
+  final CompanyPreferences companyPreferences;
   final Uri? initialProductLink;
   final Stream<Uri> productLinks;
 
@@ -83,6 +89,7 @@ class PolaApp extends StatefulWidget {
     required this.analytics,
     required this.scanVibration,
     required this.productHistoryRepository,
+    required this.companyPreferences,
     this.initialProductLink,
     this.productLinks = const Stream.empty(),
   });
@@ -146,6 +153,7 @@ class _PolaAppState extends State<PolaApp> {
     ]);
     return MultiRepositoryProvider(
       providers: [
+        BlocProvider.value(value: widget.companyPreferences),
         RepositoryProvider<PolaApi>.value(value: widget.polaApi),
         RepositoryProvider<PolaAnalytics>.value(value: widget.analytics),
         RepositoryProvider<ScanVibration>.value(value: widget.scanVibration),
