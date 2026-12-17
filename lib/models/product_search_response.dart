@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:pola_flutter/models/company_choice.dart';
 
 part 'product_search_response.g.dart';
 
@@ -51,19 +52,23 @@ class ProductSearchItem extends Equatable {
   }
 
   ProductSearchItem withCompanyNames(Iterable<String?> names) {
-    final additional = names.nonNulls
-        .where((name) => name.trim().isNotEmpty && name != company?.name)
-        .toSet();
+    final additional = {
+      for (final name in names.nonNulls)
+        if (name.trim().isNotEmpty) companyKey(name): name,
+    }..remove(companyKey(company?.name ?? ''));
     return ProductSearchItem(
       name: name,
       code: code,
       company: company,
       brand: brand,
-      additionalCompanyNames: additional.toList(growable: false),
+      additionalCompanyNames: additional.values.toList(growable: false),
     );
   }
 
   String get subtitle {
+    if (additionalCompanyNames.isNotEmpty) {
+      return companyNames.where((name) => name.trim().isNotEmpty).join(' · ');
+    }
     final companyName = company?.name;
     if (companyName != null && companyName.isNotEmpty) {
       return companyName;

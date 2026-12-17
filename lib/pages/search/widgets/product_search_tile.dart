@@ -23,6 +23,7 @@ class ProductSearchTile extends StatelessWidget {
           score: product.score,
           title: product.name,
           subtitle: product.subtitle,
+          subtitleMaxLines: product.additionalCompanyNames.isEmpty ? 1 : 2,
           minHeight: 64,
           scoreWidth: 52,
           margin: const EdgeInsets.symmetric(vertical: 4),
