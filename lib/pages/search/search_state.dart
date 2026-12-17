@@ -34,8 +34,9 @@ abstract class SearchState with _$SearchState {
   ProductSearchItem resultWithCompanies(int index) {
     final product = results[index];
     for (final item in history) {
-      if (item.code != product.code || item.additionalCompanyNames.isEmpty)
+      if (item.code != product.code || item.additionalCompanyNames.isEmpty) {
         continue;
+      }
       final primary = companyKey(product.company?.name ?? '');
       if (primary.isEmpty ||
           item.companyNames.map(companyKey).contains(primary)) {
