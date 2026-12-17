@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pola_flutter/i18n/strings.g.dart';
 import 'package:pola_flutter/models/search_result.dart';
+import 'package:pola_flutter/preview/company_choice.dart';
+import 'package:pola_flutter/preview/sample_scans.dart';
+import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/ui/product_list_item.dart';
 import 'package:pola_flutter/theme/text_size.dart';
 
@@ -11,6 +14,21 @@ class ResultListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final choice = showCompanyPreview
+        ? sampleScans.choiceFor(searchResult)
+        : null;
+    if (choice != null) {
+      return ValueListenableBuilder(
+        valueListenable: choice,
+        builder: (_, selection, _) => ProductListItem(
+          score: searchResult.companies?.first.plScore ?? 0,
+          title: searchResult.name ?? '',
+          trailing: selection == null
+              ? Assets.scan.showMore.svg()
+              : ChoiceBadge(selection),
+        ),
+      );
+    }
     return ProductListItem(
       score: searchResult.companies?.first.plScore ?? 0,
       title: searchResult.name ?? '',
