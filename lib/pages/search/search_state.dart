@@ -29,6 +29,17 @@ abstract class SearchState with _$SearchState {
   bool get hasQuery => query.trim().isNotEmpty;
   bool get hasSearchableQuery => query.trim().length >= minimumQueryLength;
   bool get hasResults => results.isNotEmpty;
+
+  ProductSearchItem resultWithCompanies(int index) {
+    final product = results[index];
+    for (final item in history) {
+      if (item.code == product.code && item.additionalCompanyNames.isNotEmpty) {
+        return product.withCompanyNames(item.additionalCompanyNames);
+      }
+    }
+    return product;
+  }
+
   bool get canLoadMore =>
       hasSearchableQuery &&
       nextPageToken != null &&

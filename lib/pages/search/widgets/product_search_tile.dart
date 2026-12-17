@@ -38,7 +38,7 @@ class ProductSearchTile extends StatelessWidget {
                 },
           trailing: isOpening
               ? const SizedBox(child: CircularProgressIndicator())
-              : companyChoiceBadges(context, [product.company?.name]) ??
+              : companyChoiceBadges(context, product.companyNames) ??
                     const Icon(Icons.chevron_right, color: AppColors.text),
         );
       },

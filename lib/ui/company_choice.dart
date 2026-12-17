@@ -1,7 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pola_flutter/data/company_preferences.dart';
+import 'package:pola_flutter/bloc/company_choice_bloc.dart';
 import 'package:pola_flutter/i18n/strings.g.dart';
+import 'package:pola_flutter/models/company_choice.dart';
 import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/fonts.gen.dart';
@@ -33,18 +34,35 @@ class ChoiceSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = companyName?.trim();
     if (name == null || name.isEmpty) return const SizedBox.shrink();
-    final preferences = context.watch<CompanyPreferences?>();
-    if (preferences == null) return const SizedBox.shrink();
-    final current = preferences.choiceFor(name);
-
-    Future<void> select(CompanyChoice? choice) async {
-      final saved = await preferences.toggle(name, choice);
-      if (!saved && context.mounted) {
+    final bloc = context.read<CompanyChoiceBloc?>();
+    if (bloc == null) return const SizedBox.shrink();
+    final key = companyKey(name);
+    return BlocConsumer<CompanyChoiceBloc, CompanyChoiceState>(
+      bloc: bloc,
+      listenWhen: (_, state) => state.failedCompany == key,
+      listener: (context, state) {
+        if (ModalRoute.isCurrentOf(context) == false) return;
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(t.companyChoice.saveError)));
-      }
-    }
+      },
+      buildWhen: (previous, current) =>
+          previous.choices[key] != current.choices[key],
+      builder: (context, state) => _ChoiceControls(
+        current: state.choices[key],
+        select: (choice) => bloc.add(CompanyChoiceSelected(name, choice)),
+      ),
+    );
+  }
+}
 
+class _ChoiceControls extends StatelessWidget {
+  const _ChoiceControls({required this.current, required this.select});
+
+  final CompanyChoice? current;
+  final ValueChanged<CompanyChoice?> select;
+
+  @override
+  Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -195,14 +213,21 @@ class ChoiceSection extends StatelessWidget {
 
 Widget? companyChoiceBadges(BuildContext context, Iterable<String?> names) {
   final badges = <Widget>[];
-  final companies = names.nonNulls.toSet();
-  for (final name in companies) {
+  final companies = {
+    for (final name in names.nonNulls)
+      if (name.trim().isNotEmpty) companyKey(name): name,
+  };
+  for (final entry in companies.entries) {
     final choice = context.select(
-      (CompanyPreferences? prefs) => prefs?.choiceFor(name),
+      (CompanyChoiceBloc? bloc) => bloc?.state.choices[entry.key],
     );
     if (choice != null) {
       badges.add(
-        ChoiceBadge(choice, company: name, compact: companies.length > 1),
+        ChoiceBadge(
+          choice,
+          company: entry.value,
+          compact: companies.length > 1,
+        ),
       );
     }
   }

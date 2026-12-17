@@ -7,8 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pola_flutter/analytics/pola_analytics.dart';
+import 'package:pola_flutter/bloc/company_choice_bloc.dart';
 import 'package:pola_flutter/config/firebase_config.dart';
-import 'package:pola_flutter/data/company_preferences.dart';
+import 'package:pola_flutter/data/company_choice_repository.dart';
 import 'package:pola_flutter/data/device_id_service.dart';
 import 'package:pola_flutter/data/pola_api_repository.dart';
 import 'package:pola_flutter/data/product_history_repository.dart';
@@ -19,7 +20,6 @@ import 'package:pola_flutter/firebase_options.dart';
 import 'package:pola_flutter/pages/scan/scan_vibration.dart';
 import 'package:pola_flutter/ui/flavor_banner.dart';
 import 'package:logging/logging.dart' as logging;
-import 'package:shared_preferences/shared_preferences.dart';
 
 const _appFlavor = String.fromEnvironment(
   'FLUTTER_APP_FLAVOR',
@@ -45,10 +45,11 @@ Future<void> main() async {
   final deviceIdService = await DeviceIdService.create();
   final productHistoryRepository =
       await SharedPreferencesProductHistoryRepository.create();
-  final preferences = await SharedPreferences.getInstance();
+  final companyChoices =
+      await SharedPreferencesCompanyChoiceRepository.create();
   runApp(
     BlocProvider(
-      create: (_) => CompanyPreferences(preferences),
+      create: (_) => CompanyChoiceBloc(companyChoices),
       child: PolaApp(
         polaApi: PolaApiRepository(deviceIdService: deviceIdService),
         analytics: PolaAnalytics.instance(),

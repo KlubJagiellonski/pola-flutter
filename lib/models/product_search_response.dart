@@ -30,18 +30,38 @@ class ProductSearchItem extends Equatable {
   final String code;
   final ProductSearchCompany? company;
   final ProductSearchBrand? brand;
+  final List<String> additionalCompanyNames;
 
   const ProductSearchItem({
     required this.name,
     required this.code,
     this.company,
     this.brand,
+    this.additionalCompanyNames = const [],
   });
 
   factory ProductSearchItem.fromJson(Map<String, dynamic> json) =>
       _$ProductSearchItemFromJson(json);
 
   Map<String, dynamic> toJson() => _$ProductSearchItemToJson(this);
+
+  Iterable<String> get companyNames sync* {
+    if (company case final primary?) yield primary.name;
+    yield* additionalCompanyNames;
+  }
+
+  ProductSearchItem withCompanyNames(Iterable<String?> names) {
+    final additional = names.nonNulls
+        .where((name) => name.trim().isNotEmpty && name != company?.name)
+        .toSet();
+    return ProductSearchItem(
+      name: name,
+      code: code,
+      company: company,
+      brand: brand,
+      additionalCompanyNames: additional.toList(growable: false),
+    );
+  }
 
   String get subtitle {
     final companyName = company?.name;
@@ -60,7 +80,13 @@ class ProductSearchItem extends Equatable {
   int? get score => company?.score;
 
   @override
-  List<Object?> get props => [name, code, company, brand];
+  List<Object?> get props => [
+    name,
+    code,
+    company,
+    brand,
+    additionalCompanyNames,
+  ];
 }
 
 @JsonSerializable()

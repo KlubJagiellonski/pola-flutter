@@ -265,7 +265,11 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
 
     final response = await _repository.getCompany(event.product.code);
     if (response.status == Status.completed) {
-      final history = await _historyRepository.addProduct(event.product);
+      final companies = response.data.companies;
+      final product = companies == null
+          ? event.product
+          : event.product.withCompanyNames(companies.map((c) => c.name));
+      final history = await _historyRepository.addProduct(product);
       emit(
         state.copyWith(
           history: history,
