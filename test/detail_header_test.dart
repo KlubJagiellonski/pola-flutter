@@ -1,12 +1,9 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pola_flutter/data/company_preferences.dart';
 import 'package:pola_flutter/models/search_result.dart';
 import 'package:pola_flutter/pages/detail/detail.dart';
 import 'package:pola_flutter/ui/menu_icon_button.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   const longName = 'Spółdzielnia Mleczarska Mlekovita';
@@ -22,21 +19,15 @@ void main() {
     tester.view.physicalSize = Size(width, 1000);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(
       MaterialApp(
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
           // Match the app's bridge for legacy Syncfusion widgets.
           // ignore: deprecated_member_use
-          child: MaterialUiCompatibilityBridge(
-            child: BlocProvider(
-              create: (_) => CompanyPreferences(prefs),
-              child: child!,
-            ),
-          ),
+          child: MaterialUiCompatibilityBridge(child: child!),
         ),
         home: DetailPage(
           searchResult: SearchResult.fromJson({

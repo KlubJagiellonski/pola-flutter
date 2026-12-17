@@ -33,15 +33,12 @@ class ChoiceSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = companyName?.trim();
     if (name == null || name.isEmpty) return const SizedBox.shrink();
-    final current = context.select(
-      (CompanyPreferences prefs) => prefs.choiceFor(name),
-    );
+    final preferences = context.watch<CompanyPreferences?>();
+    if (preferences == null) return const SizedBox.shrink();
+    final current = preferences.choiceFor(name);
 
     Future<void> select(CompanyChoice? choice) async {
-      final saved = await context.read<CompanyPreferences>().toggle(
-        name,
-        choice,
-      );
+      final saved = await preferences.toggle(name, choice);
       if (!saved && context.mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(t.companyChoice.saveError)));
@@ -201,7 +198,7 @@ Widget? companyChoiceBadges(BuildContext context, Iterable<String?> names) {
   final companies = names.nonNulls.toSet();
   for (final name in companies) {
     final choice = context.select(
-      (CompanyPreferences prefs) => prefs.choiceFor(name),
+      (CompanyPreferences? prefs) => prefs?.choiceFor(name),
     );
     if (choice != null) {
       badges.add(

@@ -45,17 +45,18 @@ Future<void> main() async {
   final deviceIdService = await DeviceIdService.create();
   final productHistoryRepository =
       await SharedPreferencesProductHistoryRepository.create();
+  final preferences = await SharedPreferences.getInstance();
   runApp(
-    PolaApp(
-      polaApi: PolaApiRepository(deviceIdService: deviceIdService),
-      analytics: PolaAnalytics.instance(),
-      scanVibration: ScanVibrationImpl(),
-      productHistoryRepository: productHistoryRepository,
-      companyPreferences: CompanyPreferences(
-        await SharedPreferences.getInstance(),
+    BlocProvider(
+      create: (_) => CompanyPreferences(preferences),
+      child: PolaApp(
+        polaApi: PolaApiRepository(deviceIdService: deviceIdService),
+        analytics: PolaAnalytics.instance(),
+        scanVibration: ScanVibrationImpl(),
+        productHistoryRepository: productHistoryRepository,
+        initialProductLink: await initialLink,
+        productLinks: appLinks?.uriLinkStream ?? const Stream.empty(),
       ),
-      initialProductLink: await initialLink,
-      productLinks: appLinks?.uriLinkStream ?? const Stream.empty(),
     ),
   );
 }
@@ -79,7 +80,6 @@ class PolaApp extends StatefulWidget {
   final PolaAnalytics analytics;
   final ScanVibration scanVibration;
   final ProductHistoryRepository productHistoryRepository;
-  final CompanyPreferences companyPreferences;
   final Uri? initialProductLink;
   final Stream<Uri> productLinks;
 
@@ -89,7 +89,6 @@ class PolaApp extends StatefulWidget {
     required this.analytics,
     required this.scanVibration,
     required this.productHistoryRepository,
-    required this.companyPreferences,
     this.initialProductLink,
     this.productLinks = const Stream.empty(),
   });
@@ -153,7 +152,6 @@ class _PolaAppState extends State<PolaApp> {
     ]);
     return MultiRepositoryProvider(
       providers: [
-        BlocProvider.value(value: widget.companyPreferences),
         RepositoryProvider<PolaApi>.value(value: widget.polaApi),
         RepositoryProvider<PolaAnalytics>.value(value: widget.analytics),
         RepositoryProvider<ScanVibration>.value(value: widget.scanVibration),
