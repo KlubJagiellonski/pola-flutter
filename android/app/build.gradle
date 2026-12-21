@@ -38,6 +38,10 @@ android {
         main.java.srcDirs += 'src/main/kotlin'
     }
 
+    buildFeatures {
+        resValues = true
+    }
+
     defaultConfig {
         applicationId "pl.pola_app"
         minSdkVersion 25

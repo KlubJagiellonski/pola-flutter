@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name="pl.pola.flutter.MainActivity">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="www.pola-app.pl" />
+                <data android:sspPrefix="//www.pola-app.pl/?ean=" />
+                <data android:path="/__pola_app_links_reserved__" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

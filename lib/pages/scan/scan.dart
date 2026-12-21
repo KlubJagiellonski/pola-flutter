@@ -1,13 +1,17 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:pola_flutter/analytics/pola_analytics.dart';
 import 'package:pola_flutter/data/pola_api_repository.dart';
+import 'package:pola_flutter/data/product_history_repository.dart';
+import 'package:pola_flutter/pages/scan/camera_permission_view.dart';
 import 'package:pola_flutter/pages/scan/companies_list.dart';
 import 'package:pola_flutter/pages/scan/offline_view.dart';
 import 'package:pola_flutter/pages/scan/remote_button.dart';
 import 'package:pola_flutter/pages/scan/scan_background.dart';
 import 'package:pola_flutter/pages/scan/scan_bloc.dart';
+import 'package:pola_flutter/pages/scan/scan_camera_controller.dart';
 import 'package:pola_flutter/pages/scan/scan_event.dart';
 import 'package:pola_flutter/pages/scan/scan_search_button.dart';
 import 'package:pola_flutter/pages/scan/scan_state.dart';
@@ -38,11 +42,8 @@ class MainPage extends StatefulWidget {
 }
 
 class MainPageState extends State<MainPage> with RouteAware {
+  late final ScanCameraController _camera;
   late ScanBloc _scanBloc;
-  MobileScannerController cameraController = MobileScannerController(
-    detectionSpeed: DetectionSpeed.normal,
-    formats: [BarcodeFormat.ean13, BarcodeFormat.ean8],
-  );
   bool _childRoutePushed = false;
 
   ScrollController listScrollController = ScrollController();
@@ -50,51 +51,79 @@ class MainPageState extends State<MainPage> with RouteAware {
   @override
   void initState() {
     super.initState();
+    _camera = ScanCameraController();
     final analytics = context.read<PolaAnalytics>();
     _scanBloc = ScanBloc(
       context.read<PolaApi>(),
       context.read<ScanVibration>(),
       analytics,
-      TorchControllerImpl(cameraController: cameraController),
+      TorchControllerImpl(cameraController: _camera.scanner),
+      context.read<ProductHistoryRepository>(),
     );
-    widget.scanTabActive.addListener(_onScanTabActiveChanged);
+    widget.scanTabActive.addListener(_syncCameraVisibility);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncCameraVisibility();
+    });
   }
 
-  void _onScanTabActiveChanged() {
-    if (widget.scanTabActive.value) {
-      if (!_childRoutePushed && !_scanBloc.state.isOffline) {
-        cameraController.start();
-      }
-    } else {
-      cameraController.stop();
+  @override
+  void didUpdateWidget(covariant MainPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scanTabActive != widget.scanTabActive) {
+      oldWidget.scanTabActive.removeListener(_syncCameraVisibility);
+      widget.scanTabActive.addListener(_syncCameraVisibility);
     }
+    if (oldWidget.routeObserver != widget.routeObserver) {
+      oldWidget.routeObserver.unsubscribe(this);
+      _subscribeToRoute();
+    }
+    _syncCameraVisibility();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _subscribeToRoute();
+  }
+
+  void _subscribeToRoute() {
     final route = ModalRoute.of(context);
     if (route != null) {
+      _childRoutePushed = !route.isCurrent;
       widget.routeObserver.subscribe(this, route);
     }
+  }
+
+  void _syncCameraVisibility() {
+    _camera.setVisible(
+      widget.scanTabActive.value &&
+          !_childRoutePushed &&
+          !_scanBloc.state.isOffline,
+    );
   }
 
   @override
   void didPushNext() {
     _childRoutePushed = true;
-    cameraController.stop();
+    _syncCameraVisibility();
   }
 
   @override
   void didPopNext() {
     _childRoutePushed = false;
-    if (widget.scanTabActive.value && !_scanBloc.state.isOffline) {
-      cameraController.start();
-    }
+    _syncCameraVisibility();
   }
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: _camera.permissionDenied,
+      builder: (context, cameraPermissionDenied, _) =>
+          _buildPage(context, cameraPermissionDenied),
+    );
+  }
+
+  Widget _buildPage(BuildContext context, bool cameraPermissionDenied) {
     final analytics = context.read<PolaAnalytics>();
 
     return MultiBlocListener(
@@ -104,11 +133,7 @@ class MainPageState extends State<MainPage> with RouteAware {
           listenWhen: (previous, current) =>
               previous.isOffline != current.isOffline,
           listener: (context, state) {
-            if (state.isOffline) {
-              cameraController.stop();
-            } else if (!_childRoutePushed && widget.scanTabActive.value) {
-              cameraController.start();
-            }
+            _syncCameraVisibility();
           },
         ),
         BlocListener<ScanBloc, ScanState>(
@@ -141,129 +166,142 @@ class MainPageState extends State<MainPage> with RouteAware {
       child: BlocBuilder<ScanBloc, ScanState>(
         bloc: _scanBloc,
         builder: (context, state) {
-        final isOffline = state.isOffline;
-        final appBarColor = isOffline ? AppColors.text : AppColors.white;
+          final isOffline = state.isOffline;
+          final useDarkChrome = cameraPermissionDenied || isOffline;
+          final appBarColor = useDarkChrome ? AppColors.text : AppColors.white;
 
-        return Scaffold(
-          backgroundColor: isOffline ? AppColors.white : null,
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            leading: IconButton(
-              tooltip: t.menu.aboutPola,
-              onPressed: () {
-                analytics.aboutPolaOpened();
-                showWebViewDialog(
-                  context: context,
-                  url: AppUrls.aboutPola,
-                  title: t.menu.aboutPola,
-                );
-              },
-              icon: Assets.icLauncher
-                  .image(), // This is an image, it might not change color easily unless it's a template image or we have a dark version.
-            ),
-            actions: [MenuIconButton(color: appBarColor)],
-            title: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                t.scan.scanning,
-                style: TextStyle(
-                  fontSize: TextSize.newsTitle,
-                  color: appBarColor,
-                  fontWeight: FontWeight.bold,
+          return Scaffold(
+            backgroundColor: useDarkChrome ? AppColors.white : null,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              systemOverlayStyle: useDarkChrome
+                  ? SystemUiOverlayStyle.dark
+                  : null,
+              leading: IconButton(
+                tooltip: t.menu.aboutPola,
+                onPressed: () {
+                  analytics.aboutPolaOpened();
+                  showWebViewDialog(
+                    context: context,
+                    url: AppUrls.aboutPola,
+                    title: t.menu.aboutPola,
+                  );
+                },
+                icon: Assets.icLauncher.image(),
+              ),
+              actions: [MenuIconButton(color: appBarColor)],
+              title: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  cameraPermissionDenied && !isOffline
+                      ? 'Pola'
+                      : t.scan.scanning,
+                  style: TextStyle(
+                    fontSize: TextSize.newsTitle,
+                    color: appBarColor,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
-          ),
-          body: Stack(
-            children: <Widget>[
-              _buildQrView(context, isOffline),
-              if (!isOffline)
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 20.0,
-                      horizontal: 16.0,
+            body: Stack(
+              children: <Widget>[
+                Positioned.fill(
+                  child: Visibility(
+                    visible: !cameraPermissionDenied && !isOffline,
+                    maintainState: true,
+                    child: _buildQrView(),
+                  ),
+                ),
+                if (isOffline)
+                  const Positioned.fill(child: OfflineView())
+                else if (cameraPermissionDenied)
+                  const Positioned.fill(child: CameraPermissionView())
+                else ...[
+                  SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 20.0,
+                        horizontal: 16.0,
+                      ),
+                      child: Column(
+                        children: <Widget>[
+                          ScanSearchButton(analytics: analytics),
+                        ],
+                      ),
                     ),
+                  ),
+                  SafeArea(
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
                       children: <Widget>[
-                        ScanSearchButton(analytics: analytics),
+                        Spacer(),
+                        Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Expanded(
+                                  child: CompaniesList(
+                                    state: state,
+                                    listScrollController: listScrollController,
+                                    onCloseRemoteButtonTap: () {
+                                      _scanBloc.add(
+                                        ScanEvent.closeRemoteButton(),
+                                      );
+                                    },
+                                  ),
+                                ),
+                                Column(
+                                  children: [
+                                    if (state.list.isNotEmpty)
+                                      ResetButton(
+                                        onTap: () {
+                                          _scanBloc.add(
+                                            ScanEvent.resetScannedCompaniesButton(),
+                                          );
+                                        },
+                                      ),
+                                    TorchButton(
+                                      isTorchOn: state.isTorchOn,
+                                      onTap: () {
+                                        _scanBloc.add(ScanEvent.torchSwitched());
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            if (state.remoteButtonState != null)
+                              RemoteButton(
+                                state: state.remoteButtonState!,
+                                onCloseTap: () {
+                                  _scanBloc.add(ScanEvent.closeRemoteButton());
+                                },
+                              ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
-                ),
-              if (!isOffline)
-                SafeArea(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: <Widget>[
-                      Spacer(),
-                      Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: CompaniesList(
-                                  state: state,
-                                  listScrollController: listScrollController,
-                                  onCloseRemoteButtonTap: () {
-                                    _scanBloc.add(
-                                      ScanEvent.closeRemoteButton(),
-                                    );
-                                  },
-                                ),
-                              ),
-                              Column(
-                                children: [
-                                  if (state.list.isNotEmpty)
-                                    ResetButton(
-                                      onTap: () {
-                                        _scanBloc.add(
-                                          ScanEvent.resetScannedCompaniesButton(),
-                                        );
-                                      },
-                                    ),
-                                  TorchButton(
-                                    isTorchOn: state.isTorchOn,
-                                    onTap: () {
-                                      _scanBloc.add(ScanEvent.torchSwitched());
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          if (state.remoteButtonState != null)
-                            RemoteButton(
-                              state: state.remoteButtonState!,
-                              onCloseTap: () {
-                                _scanBloc.add(ScanEvent.closeRemoteButton());
-                              },
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          extendBodyBehindAppBar: true,
-        );
-      },
+                ],
+              ],
+            ),
+            extendBodyBehindAppBar: !useDarkChrome,
+          );
+        },
       ),
     );
   }
 
-  Widget _buildQrView(BuildContext context, bool isOffline) {
-    if (isOffline) {
-      return const OfflineView();
-    }
+  Widget _buildQrView() {
     return Stack(
       children: [
         Positioned.fill(
           child: MobileScanner(
-            controller: cameraController,
+            controller: _camera.scanner,
+            useAppLifecycleState: false,
             onDetect: (capture) {
               final List<Barcode> barcodes = capture.barcodes;
               for (final barcode in barcodes) {
@@ -281,11 +319,11 @@ class MainPageState extends State<MainPage> with RouteAware {
 
   @override
   void dispose() {
-    widget.scanTabActive.removeListener(_onScanTabActiveChanged);
+    widget.scanTabActive.removeListener(_syncCameraVisibility);
     widget.routeObserver.unsubscribe(this);
     _scanBloc.close();
     listScrollController.dispose();
-    cameraController.dispose();
+    _camera.dispose();
     super.dispose();
   }
 }

@@ -7,3 +7,6 @@ analyzer:
     - lib/**/*.freezed.dart
     - lib/**/*.chopper.dart
     - lib/**/*.gen.dart
+    - android/**
+    - ios/**
+    - web/**

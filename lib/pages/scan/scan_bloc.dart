@@ -7,6 +7,7 @@ import 'package:pola_flutter/analytics/analytics_barcode_source.dart';
 import 'package:pola_flutter/analytics/pola_analytics.dart';
 import 'package:pola_flutter/data/api_response.dart';
 import 'package:pola_flutter/data/pola_api_repository.dart';
+import 'package:pola_flutter/data/product_history_repository.dart';
 import 'package:pola_flutter/models/search_result.dart';
 import 'package:pola_flutter/pages/scan/remote_button.dart';
 import 'package:pola_flutter/pages/scan/scan_event.dart';
@@ -19,6 +20,7 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
   final ScanVibration _scanVibration;
   final PolaAnalytics _analytics;
   final TorchController _torchController;
+  final ProductHistoryRepository _historyRepository;
   final Connectivity _connectivity;
   late final StreamSubscription<List<ConnectivityResult>>
   _connectivitySubscription;
@@ -27,7 +29,8 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
     this._polaApiRepository,
     this._scanVibration,
     this._analytics,
-    this._torchController, {
+    this._torchController,
+    this._historyRepository, {
     ScanState state = const ScanState(),
     Connectivity? connectivity,
   }) : _connectivity = connectivity ?? Connectivity(),
@@ -42,21 +45,22 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
         closeRemoteButton: () => _onCloseRemoteButton(emit),
         resetScannedCompaniesButton: () => _onResetScannedCompanies(emit),
       );
-    });
+    }, transformer: (events, mapper) => events.asyncExpand(mapper));
 
-    _connectivitySubscription = _connectivity.onConnectivityChanged.listen((
-      List<ConnectivityResult> results,
-    ) {
-      final isOffline = results.every((r) => r == ConnectivityResult.none);
-      add(ScanEvent.connectivityChanged(isOffline));
-    });
+    _connectivitySubscription = _connectivity.onConnectivityChanged.listen(
+      (List<ConnectivityResult> results) {
+        final isOffline = results.every((r) => r == ConnectivityResult.none);
+        add(ScanEvent.connectivityChanged(isOffline));
+      },
+      onError: (_) {},
+    );
 
     // Check initial connectivity state
     _connectivity.checkConnectivity().then((results) {
       if (isClosed) return;
       final isOffline = results.every((r) => r == ConnectivityResult.none);
       add(ScanEvent.connectivityChanged(isOffline));
-    });
+    }, onError: (_) {});
   }
 
   @override
@@ -86,6 +90,7 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
     final res = await _polaApiRepository.getCompany(barcode);
     if (res.status == Status.completed) {
       final result = res.data;
+      await _historyRepository.addScannedProduct(result, barcode: barcode);
       var results = List<SearchResult>.from(state.list);
       results.add(result);
       _analytics.searchResultReceived(result);
