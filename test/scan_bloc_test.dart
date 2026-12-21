@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:pola_flutter/analytics/pola_analytics.dart';
 import 'package:pola_flutter/data/api_response.dart';
 import 'package:pola_flutter/data/pola_api_repository.dart';
@@ -156,6 +159,38 @@ void main() {
       act: (bloc) => bloc.add(ScanEvent.resetScannedCompaniesButton()),
       expect: () => [ScanState(list: [])],
     );
+
+    blocTest(
+      'emits offline state when connectivity lost',
+      build: () => _scanBloc(
+        historyRepository: historyRepository,
+        connectivity: _MockConnectivity(respondToInitialCheck: false),
+      ),
+      act: (bloc) => bloc.add(ScanEvent.connectivityChanged(true)),
+      expect: () => [ScanState(isOffline: true)],
+    );
+
+    blocTest(
+      'emits online state when connectivity restored',
+      build: () => _scanBloc(
+        historyRepository: historyRepository,
+        state: ScanState(isOffline: true),
+        connectivity: _MockConnectivity(respondToInitialCheck: false),
+      ),
+      act: (bloc) => bloc.add(ScanEvent.connectivityChanged(false)),
+      expect: () => [ScanState(isOffline: false)],
+    );
+
+    blocTest(
+      'ignores barcode scanned when offline',
+      build: () => _scanBloc(
+        historyRepository: historyRepository,
+        state: ScanState(isOffline: true),
+        connectivity: _MockConnectivity(respondToInitialCheck: false),
+      ),
+      act: (bloc) => bloc.add(ScanEvent.barcodeScanned("5900311000360")),
+      expect: () => [],
+    );
   });
 
   group('Shared scan and search history', () {
@@ -284,6 +319,7 @@ void main() {
 ScanBloc _scanBloc({
   required ProductHistoryRepository historyRepository,
   ScanState state = const ScanState(),
+  Connectivity? connectivity,
 }) {
   return ScanBloc(
     _MockPolaApi(),
@@ -291,6 +327,7 @@ ScanBloc _scanBloc({
     PolaAnalytics(provider: MockAnalyticsProvider()),
     _MockTorchController(),
     historyRepository,
+    connectivity: connectivity ?? _MockConnectivity(),
     state: state,
   );
 }
@@ -371,4 +408,22 @@ class _MockScanVibration extends ScanVibration {
 class _MockTorchController extends TorchController {
   @override
   void toggleTorch() {}
+}
+
+class _MockConnectivity implements Connectivity {
+  _MockConnectivity({this.respondToInitialCheck = true});
+
+  final bool respondToInitialCheck;
+
+  @override
+  Stream<List<ConnectivityResult>> get onConnectivityChanged =>
+      const Stream.empty();
+
+  @override
+  Future<List<ConnectivityResult>> checkConnectivity() {
+    if (!respondToInitialCheck) {
+      return Completer<List<ConnectivityResult>>().future;
+    }
+    return Future.value([ConnectivityResult.wifi]);
+  }
 }

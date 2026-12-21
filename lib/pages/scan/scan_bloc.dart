@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pola_flutter/analytics/analytics_barcode_source.dart';
@@ -20,6 +21,9 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
   final PolaAnalytics _analytics;
   final TorchController _torchController;
   final ProductHistoryRepository _historyRepository;
+  final Connectivity _connectivity;
+  late final StreamSubscription<List<ConnectivityResult>>
+  _connectivitySubscription;
 
   ScanBloc(
     this._polaApiRepository,
@@ -28,16 +32,41 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
     this._torchController,
     this._historyRepository, {
     ScanState state = const ScanState(),
-  }) : super(state) {
+    Connectivity? connectivity,
+  }) : _connectivity = connectivity ?? Connectivity(),
+       super(state) {
     on<ScanEvent>((event, emit) async {
       await event.when<FutureOr<void>>(
         barcodeScanned: (barcode) => _onBarcodeScanned(barcode, emit),
+        connectivityChanged: (isOffline) =>
+            _onConnectivityChanged(isOffline, emit),
         alertDialogDismissed: () => _onAlertDialogDismissed(emit),
         torchSwitched: () => _onTorchSwitched(emit),
         closeRemoteButton: () => _onCloseRemoteButton(emit),
         resetScannedCompaniesButton: () => _onResetScannedCompanies(emit),
       );
     }, transformer: (events, mapper) => events.asyncExpand(mapper));
+
+    _connectivitySubscription = _connectivity.onConnectivityChanged.listen(
+      (List<ConnectivityResult> results) {
+        final isOffline = results.every((r) => r == ConnectivityResult.none);
+        add(ScanEvent.connectivityChanged(isOffline));
+      },
+      onError: (_) {},
+    );
+
+    // Check initial connectivity state
+    _connectivity.checkConnectivity().then((results) {
+      if (isClosed) return;
+      final isOffline = results.every((r) => r == ConnectivityResult.none);
+      add(ScanEvent.connectivityChanged(isOffline));
+    }, onError: (_) {});
+  }
+
+  @override
+  Future<void> close() {
+    _connectivitySubscription.cancel();
+    return super.close();
   }
 
   Future<void> _onBarcodeScanned(
@@ -46,7 +75,8 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
   ) async {
     if (state.list.any((element) => element.code == barcode) ||
         state.isLoading ||
-        state.isError) {
+        state.isError ||
+        state.isOffline) {
       return;
     }
     emit(state.copyWith(isLoading: true));
@@ -79,6 +109,10 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
     } else {
       emit(state.copyWith(isLoading: false, isError: true));
     }
+  }
+
+  void _onConnectivityChanged(bool isOffline, Emitter<ScanState> emit) {
+    emit(state.copyWith(isOffline: isOffline));
   }
 
   void _onTorchSwitched(Emitter<ScanState> emit) {

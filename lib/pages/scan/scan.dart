@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -8,6 +7,7 @@ import 'package:pola_flutter/data/pola_api_repository.dart';
 import 'package:pola_flutter/data/product_history_repository.dart';
 import 'package:pola_flutter/pages/scan/camera_permission_view.dart';
 import 'package:pola_flutter/pages/scan/companies_list.dart';
+import 'package:pola_flutter/pages/scan/offline_view.dart';
 import 'package:pola_flutter/pages/scan/remote_button.dart';
 import 'package:pola_flutter/pages/scan/scan_background.dart';
 import 'package:pola_flutter/pages/scan/scan_bloc.dart';
@@ -95,7 +95,11 @@ class MainPageState extends State<MainPage> with RouteAware {
   }
 
   void _syncCameraVisibility() {
-    _camera.setVisible(widget.scanTabActive.value && !_childRoutePushed);
+    _camera.setVisible(
+      widget.scanTabActive.value &&
+          !_childRoutePushed &&
+          !_scanBloc.state.isOffline,
+    );
   }
 
   @override
@@ -121,153 +125,173 @@ class MainPageState extends State<MainPage> with RouteAware {
 
   Widget _buildPage(BuildContext context, bool cameraPermissionDenied) {
     final analytics = context.read<PolaAnalytics>();
-    final appBarColor = cameraPermissionDenied
-        ? AppColors.text
-        : AppColors.white;
 
-    return Scaffold(
-      backgroundColor: cameraPermissionDenied ? AppColors.white : null,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        systemOverlayStyle: cameraPermissionDenied
-            ? SystemUiOverlayStyle.dark
-            : null,
-        leading: IconButton(
-          onPressed: () {
-            analytics.aboutPolaOpened();
-            showWebViewDialog(
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<ScanBloc, ScanState>(
+          bloc: _scanBloc,
+          listenWhen: (previous, current) =>
+              previous.isOffline != current.isOffline,
+          listener: (context, state) {
+            _syncCameraVisibility();
+          },
+        ),
+        BlocListener<ScanBloc, ScanState>(
+          bloc: _scanBloc,
+          listenWhen: (previous, current) =>
+              !previous.isError && current.isError,
+          listener: (context, state) {
+            showDialog(
               context: context,
-              url: AppUrls.aboutPola,
-              title: t.menu.aboutPola,
+              barrierDismissible: false,
+              builder: (BuildContext context) {
+                return AlertDialog(
+                  title: Text(t.scan.error),
+                  content: Text(t.scan.tryAgain),
+                  actions: <Widget>[
+                    TextButton(
+                      child: Text(t.scan.closeError),
+                      onPressed: () {
+                        _scanBloc.add(ScanEvent.alertDialogDismissed());
+                        Navigator.pop(context);
+                      },
+                    ),
+                  ],
+                );
+              },
             );
           },
-          icon: Assets.icLauncher.image(),
         ),
-        actions: [MenuIconButton(color: appBarColor)],
-        title: Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            cameraPermissionDenied ? 'Pola' : t.scan.scanning,
-            style: TextStyle(
-              fontSize: TextSize.newsTitle,
-              color: appBarColor,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ),
-      body: Stack(
-        children: <Widget>[
-          Positioned.fill(
-            child: Visibility(
-              visible: !cameraPermissionDenied,
-              maintainState: true,
-              child: _buildQrView(),
-            ),
-          ),
-          if (cameraPermissionDenied)
-            const Positioned.fill(child: CameraPermissionView())
-          else ...[
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 20.0,
-                  horizontal: 16.0,
-                ),
-                child: Column(
-                  children: <Widget>[ScanSearchButton(analytics: analytics)],
+      ],
+      child: BlocBuilder<ScanBloc, ScanState>(
+        bloc: _scanBloc,
+        builder: (context, state) {
+          final isOffline = state.isOffline;
+          final useDarkChrome = cameraPermissionDenied || isOffline;
+          final appBarColor = useDarkChrome ? AppColors.text : AppColors.white;
+
+          return Scaffold(
+            backgroundColor: useDarkChrome ? AppColors.white : null,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              systemOverlayStyle: useDarkChrome
+                  ? SystemUiOverlayStyle.dark
+                  : null,
+              leading: IconButton(
+                tooltip: t.menu.aboutPola,
+                onPressed: () {
+                  analytics.aboutPolaOpened();
+                  showWebViewDialog(
+                    context: context,
+                    url: AppUrls.aboutPola,
+                    title: t.menu.aboutPola,
+                  );
+                },
+                icon: Assets.icLauncher.image(),
+              ),
+              actions: [MenuIconButton(color: appBarColor)],
+              title: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  cameraPermissionDenied && !isOffline
+                      ? 'Pola'
+                      : t.scan.scanning,
+                  style: TextStyle(
+                    fontSize: TextSize.newsTitle,
+                    color: appBarColor,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
-            SafeArea(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: <Widget>[
-                  Spacer(),
-                  BlocBuilder<ScanBloc, ScanState>(
-                    bloc: _scanBloc,
-                    builder: (context, state) {
-                      if (state.isError) {
-                        SchedulerBinding.instance.addPostFrameCallback((_) {
-                          showDialog(
-                            context: context,
-                            barrierDismissible: false,
-                            builder: (BuildContext context) {
-                              return AlertDialog(
-                                title: Text(t.scan.error),
-                                content: Text(t.scan.tryAgain),
-                                actions: <Widget>[
-                                  TextButton(
-                                    child: Text(t.scan.closeError),
-                                    onPressed: () {
+            body: Stack(
+              children: <Widget>[
+                Positioned.fill(
+                  child: Visibility(
+                    visible: !cameraPermissionDenied && !isOffline,
+                    maintainState: true,
+                    child: _buildQrView(),
+                  ),
+                ),
+                if (isOffline)
+                  const Positioned.fill(child: OfflineView())
+                else if (cameraPermissionDenied)
+                  const Positioned.fill(child: CameraPermissionView())
+                else ...[
+                  SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 20.0,
+                        horizontal: 16.0,
+                      ),
+                      child: Column(
+                        children: <Widget>[
+                          ScanSearchButton(analytics: analytics),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SafeArea(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: <Widget>[
+                        Spacer(),
+                        Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Expanded(
+                                  child: CompaniesList(
+                                    state: state,
+                                    listScrollController: listScrollController,
+                                    onCloseRemoteButtonTap: () {
                                       _scanBloc.add(
-                                        ScanEvent.alertDialogDismissed(),
+                                        ScanEvent.closeRemoteButton(),
                                       );
-                                      Navigator.pop(context);
                                     },
                                   ),
-                                ],
-                              );
-                            },
-                          );
-                        });
-                      }
-
-                      return Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: CompaniesList(
-                                  state: state,
-                                  listScrollController: listScrollController,
-                                  onCloseRemoteButtonTap: () {
-                                    _scanBloc.add(
-                                      ScanEvent.closeRemoteButton(),
-                                    );
-                                  },
                                 ),
-                              ),
-                              Column(
-                                children: [
-                                  if (state.list.isNotEmpty)
-                                    ResetButton(
+                                Column(
+                                  children: [
+                                    if (state.list.isNotEmpty)
+                                      ResetButton(
+                                        onTap: () {
+                                          _scanBloc.add(
+                                            ScanEvent.resetScannedCompaniesButton(),
+                                          );
+                                        },
+                                      ),
+                                    TorchButton(
+                                      isTorchOn: state.isTorchOn,
                                       onTap: () {
-                                        _scanBloc.add(
-                                          ScanEvent.resetScannedCompaniesButton(),
-                                        );
+                                        _scanBloc.add(ScanEvent.torchSwitched());
                                       },
                                     ),
-                                  TorchButton(
-                                    isTorchOn: state.isTorchOn,
-                                    onTap: () {
-                                      _scanBloc.add(ScanEvent.torchSwitched());
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          if (state.remoteButtonState != null)
-                            RemoteButton(
-                              state: state.remoteButtonState!,
-                              onCloseTap: () {
-                                _scanBloc.add(ScanEvent.closeRemoteButton());
-                              },
+                                  ],
+                                ),
+                              ],
                             ),
-                        ],
-                      );
-                    },
+                            if (state.remoteButtonState != null)
+                              RemoteButton(
+                                state: state.remoteButtonState!,
+                                onCloseTap: () {
+                                  _scanBloc.add(ScanEvent.closeRemoteButton());
+                                },
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ],
-              ),
+              ],
             ),
-          ],
-        ],
+            extendBodyBehindAppBar: !useDarkChrome,
+          );
+        },
       ),
-      extendBodyBehindAppBar: !cameraPermissionDenied,
     );
   }
 
