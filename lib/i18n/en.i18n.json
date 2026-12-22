@@ -65,7 +65,11 @@
         "loading": "Wczytywanie produktu"
     },
     "news": {
-        "title": "Wiadomości"
+        "title": "Wiadomości",
+        "newArticle": "Nowy artykuł w Poli",
+        "read": "Czytaj",
+        "openInBrowser": "Otwórz w przeglądarce",
+        "openError": "Nie udało się otworzyć artykułu."
     },
     "tabs": {
         "search": "Wyszukaj",

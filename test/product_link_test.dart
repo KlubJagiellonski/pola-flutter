@@ -9,6 +9,7 @@ import 'package:pola_flutter/data/pola_api_repository.dart';
 import 'package:pola_flutter/data/product_history_repository.dart';
 import 'package:pola_flutter/main.dart';
 import 'package:pola_flutter/models/search_result.dart';
+import 'package:pola_flutter/notifications/article_notifications.dart';
 import 'package:pola_flutter/pages/detail/detail.dart';
 import 'package:pola_flutter/pages/detail/product_link_cubit.dart';
 import 'package:pola_flutter/pages/detail/product_link_state.dart';
@@ -82,6 +83,32 @@ void main() {
     expect(report.arguments.unknownProductCode, isNull);
   });
 
+  testWidgets('a foreground article reaches a cold-start product page', (
+    tester,
+  ) async {
+    final articles = StreamController<ArticleNotification>.broadcast();
+    addTearDown(articles.close);
+    await _launchWithLink(
+      tester,
+      Uri.parse('https://www.pola-app.pl/?ean=$firstCode'),
+      _PolaApi(),
+      MockAnalyticsProvider(),
+      notifications: ArticleNotifications(foreground: articles.stream),
+    );
+    await tester.pumpAndSettle();
+
+    articles.add((
+      uri: Uri.parse('https://www.pola-app.pl/nowy-artykul'),
+      title: 'Nowy artykuł',
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nowy artykuł'), findsOneWidget);
+    expect(find.text('Czytaj'), findsOneWidget);
+    expect(find.byType(DetailPage), findsOneWidget);
+    expect(find.byType(PolaTabController, skipOffstage: false), findsNothing);
+  });
+
   testWidgets('a product link with duplicate EANs is invalid', (tester) async {
     final api = _PolaApi();
     await _launchWithLink(
@@ -139,12 +166,14 @@ Future<void> _launchWithLink(
   _PolaApi api,
   MockAnalyticsProvider analytics, {
   Stream<Uri> productLinks = const Stream.empty(),
+  ArticleNotifications notifications = const ArticleNotifications(),
 }) => tester.pumpWidget(
   PolaApp(
     polaApi: api,
     analytics: PolaAnalytics(provider: analytics),
     scanVibration: ScanVibrationImpl(),
     productHistoryRepository: _UnusedProductHistoryRepository(),
+    notifications: notifications,
     initialProductLink: initialProductLink,
     productLinks: productLinks,
   ),
