@@ -102,7 +102,7 @@ class SharedPreferencesProductHistoryRepository
         brand: brand?.name == null
             ? null
             : ProductSearchBrand(name: brand!.name!),
-      ).withCompanyNames(companies?.map((company) => company.name) ?? const []),
+      ),
     );
   }
 
@@ -122,9 +122,8 @@ class SharedPreferencesProductHistoryRepository
     return history.where((product) {
       return product.name.toLowerCase().contains(normalizedQuery) ||
           product.code.toLowerCase().contains(normalizedQuery) ||
-          product.companyNames.any(
-            (name) => name.toLowerCase().contains(normalizedQuery),
-          ) ||
+          (product.company?.name.toLowerCase().contains(normalizedQuery) ??
+              false) ||
           (product.brand?.name.toLowerCase().contains(normalizedQuery) ??
               false);
     }).toList();

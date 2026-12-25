@@ -16,7 +16,6 @@ class ProductListItem extends StatelessWidget {
   final EdgeInsetsGeometry margin;
   final EdgeInsetsGeometry contentPadding;
   final int titleMaxLines;
-  final int subtitleMaxLines;
   final BoxBorder? border;
 
   const ProductListItem({
@@ -31,7 +30,6 @@ class ProductListItem extends StatelessWidget {
     this.margin = const EdgeInsets.only(top: 4, left: 16, right: 8, bottom: 4),
     this.contentPadding = const EdgeInsets.symmetric(vertical: 4),
     this.titleMaxLines = 1,
-    this.subtitleMaxLines = 1,
     this.border,
   });
 
@@ -71,7 +69,6 @@ class ProductListItem extends StatelessWidget {
                           title: title,
                           subtitle: subtitle,
                           titleMaxLines: titleMaxLines,
-                          subtitleMaxLines: subtitleMaxLines,
                         ),
                       ),
                     ),
@@ -91,13 +88,11 @@ class _ProductListText extends StatelessWidget {
   final String title;
   final String? subtitle;
   final int titleMaxLines;
-  final int subtitleMaxLines;
 
   const _ProductListText({
     required this.title,
     this.subtitle,
     required this.titleMaxLines,
-    required this.subtitleMaxLines,
   });
 
   @override
@@ -137,7 +132,7 @@ class _ProductListText extends StatelessWidget {
         const SizedBox(height: 3),
         Text(
           subtitle,
-          maxLines: subtitleMaxLines,
+          maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             color: AppColors.text,

@@ -2,15 +2,14 @@ import 'package:pola_flutter/models/company_choice.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract interface class CompanyChoiceRepository {
-  Map<String, CompanyChoice> load();
+  CompanyChoice? load(String company);
   Future<bool> save(String company, CompanyChoice? choice);
 }
 
 class SharedPreferencesCompanyChoiceRepository
     implements CompanyChoiceRepository {
-  static const _prefix = 'company_choice.';
-
   final SharedPreferences _prefs;
+  final _unconfirmed = <String, CompanyChoice?>{};
 
   SharedPreferencesCompanyChoiceRepository(this._prefs);
 
@@ -19,28 +18,30 @@ class SharedPreferencesCompanyChoiceRepository
     return SharedPreferencesCompanyChoiceRepository(prefs);
   }
 
+  String _key(String company) => 'company_choice.${companyKey(company)}';
+
   @override
-  Map<String, CompanyChoice> load() {
-    final choices = <String, CompanyChoice>{};
-    for (final key in _prefs.getKeys()) {
-      if (!key.startsWith(_prefix)) continue;
-      final company = key.substring(_prefix.length);
-      if (company.isEmpty) continue;
-      final value = _prefs.get(key);
-      for (final choice in CompanyChoice.values) {
-        if (value == choice.name) choices[company] = choice;
-      }
+  CompanyChoice? load(String company) => _read(_key(company));
+
+  CompanyChoice? _read(String key) {
+    if (_unconfirmed.containsKey(key)) return _unconfirmed[key];
+    final value = _prefs.get(key);
+    for (final choice in CompanyChoice.values) {
+      if (value == choice.name) return choice;
     }
-    return choices;
+    return null;
   }
 
   @override
   Future<bool> save(String company, CompanyChoice? choice) async {
-    final key = '$_prefix$company';
+    final key = _key(company);
+    _unconfirmed[key] = _read(key);
     try {
-      return choice == null
+      final saved = choice == null
           ? await _prefs.remove(key)
           : await _prefs.setString(key, choice.name);
+      if (saved) _unconfirmed.remove(key);
+      return saved;
     } on Exception {
       return false;
     }

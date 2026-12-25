@@ -10,17 +10,15 @@ class CompanyChoiceSelected {
 }
 
 class CompanyChoiceState {
-  CompanyChoiceState(Map<String, CompanyChoice> choices, {this.failedCompany})
-    : choices = Map.unmodifiable(choices);
+  const CompanyChoiceState({this.company, this.saveFailed = false});
 
-  final Map<String, CompanyChoice> choices;
-  final String? failedCompany;
+  final String? company;
+  final bool saveFailed;
 }
 
 class CompanyChoiceBloc
     extends Bloc<CompanyChoiceSelected, CompanyChoiceState> {
-  CompanyChoiceBloc(this._repository)
-    : super(CompanyChoiceState(_repository.load())) {
+  CompanyChoiceBloc(this._repository) : super(const CompanyChoiceState()) {
     on<CompanyChoiceSelected>(
       _onSelected,
       transformer: (events, mapper) => events.asyncExpand(mapper),
@@ -29,25 +27,17 @@ class CompanyChoiceBloc
 
   final CompanyChoiceRepository _repository;
 
+  CompanyChoice? choiceFor(String company) => _repository.load(company);
+
   Future<void> _onSelected(
     CompanyChoiceSelected event,
     Emitter<CompanyChoiceState> emit,
   ) async {
     final company = companyKey(event.company);
     if (company.isEmpty) return;
-    final current = state.choices[company];
+    final current = choiceFor(company);
     final next = current == event.choice ? null : event.choice;
-    if (!await _repository.save(company, next)) {
-      emit(CompanyChoiceState(state.choices, failedCompany: company));
-      return;
-    }
-
-    final updated = Map.of(state.choices);
-    if (next == null) {
-      updated.remove(company);
-    } else {
-      updated[company] = next;
-    }
-    emit(CompanyChoiceState(updated));
+    final saved = await _repository.save(company, next);
+    emit(CompanyChoiceState(company: company, saveFailed: !saved));
   }
 }

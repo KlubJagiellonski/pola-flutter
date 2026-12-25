@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
-import 'package:pola_flutter/models/company_choice.dart';
 
 part 'product_search_response.g.dart';
 
@@ -31,14 +30,12 @@ class ProductSearchItem extends Equatable {
   final String code;
   final ProductSearchCompany? company;
   final ProductSearchBrand? brand;
-  final List<String> additionalCompanyNames;
 
   const ProductSearchItem({
     required this.name,
     required this.code,
     this.company,
     this.brand,
-    this.additionalCompanyNames = const [],
   });
 
   factory ProductSearchItem.fromJson(Map<String, dynamic> json) =>
@@ -46,29 +43,7 @@ class ProductSearchItem extends Equatable {
 
   Map<String, dynamic> toJson() => _$ProductSearchItemToJson(this);
 
-  Iterable<String> get companyNames sync* {
-    if (company case final primary?) yield primary.name;
-    yield* additionalCompanyNames;
-  }
-
-  ProductSearchItem withCompanyNames(Iterable<String?> names) {
-    final additional = {
-      for (final name in names.nonNulls)
-        if (name.trim().isNotEmpty) companyKey(name): name,
-    }..remove(companyKey(company?.name ?? ''));
-    return ProductSearchItem(
-      name: name,
-      code: code,
-      company: company,
-      brand: brand,
-      additionalCompanyNames: additional.values.toList(growable: false),
-    );
-  }
-
   String get subtitle {
-    if (additionalCompanyNames.isNotEmpty) {
-      return companyNames.where((name) => name.trim().isNotEmpty).join(' · ');
-    }
     final companyName = company?.name;
     if (companyName != null && companyName.isNotEmpty) {
       return companyName;
@@ -85,13 +60,7 @@ class ProductSearchItem extends Equatable {
   int? get score => company?.score;
 
   @override
-  List<Object?> get props => [
-    name,
-    code,
-    company,
-    brand,
-    additionalCompanyNames,
-  ];
+  List<Object?> get props => [name, code, company, brand];
 }
 
 @JsonSerializable()

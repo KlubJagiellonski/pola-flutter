@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,10 +9,20 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class WebViewPage extends StatefulWidget {
-  const WebViewPage({super.key, required this.url, this.canGoBackNotifier});
+  const WebViewPage({
+    super.key,
+    required this.url,
+    this.canGoBackNotifier,
+    this.onExit,
+    this.useArticleReader = false,
+    this.onContentProcessTerminated,
+  });
 
   final String url;
   final ValueNotifier<bool>? canGoBackNotifier;
+  final VoidCallback? onExit;
+  final bool useArticleReader;
+  final VoidCallback? onContentProcessTerminated;
 
   @override
   WebViewPageState createState() => WebViewPageState();
@@ -18,11 +30,10 @@ class WebViewPage extends StatefulWidget {
 
 class WebViewPageState extends State<WebViewPage> {
   static final _logger = Logger('WebViewPage');
-  static final _polaOrigin = Uri.parse(AppUrls.polaBase).origin;
+  static final _polaHost = Uri.parse(AppUrls.polaBase).host;
 
   late final WebViewController controller;
-  late final Uri _initialUri;
-  var _initialNavigationPending = true;
+  var _loadingInitialPage = true;
 
   var loadingPercentage = 0;
   ValueNotifier<bool>? _internalCanGoBackNotifier;
@@ -41,36 +52,88 @@ class WebViewPageState extends State<WebViewPage> {
   @override
   void initState() {
     super.initState();
-    _initialUri = Uri.parse(widget.url);
-    controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onNavigationRequest: _onNavigationRequest,
-          onProgress: (int progress) {
-            setState(() {
-              loadingPercentage = progress;
-            });
-          },
-          onPageStarted: (String url) {
-            _initialNavigationPending = false;
-            setState(() {
-              loadingPercentage = 0;
-            });
-          },
-          onPageFinished: (String url) {
-            setState(() {
-              loadingPercentage = 100;
-            });
-          },
-          onUrlChange: (UrlChange urlChange) {
-            _updateCanGoBack();
-          },
-        ),
-      )
-      ..setBackgroundColor(AppColors.white)
-      ..loadRequest(_initialUri);
+    final initialUri = Uri.parse(widget.url);
+    if (!_isPolaUri(initialUri) && widget.url != AppUrls.clubAbout) {
+      throw ArgumentError('Untrusted initial WebView URL');
+    }
+    controller = WebViewController();
+    unawaited(_load(initialUri));
   }
+
+  Future<void> _load(Uri initialUri) async {
+    await controller.setJavaScriptMode(
+      widget.useArticleReader
+          ? JavaScriptMode.disabled
+          : JavaScriptMode.unrestricted,
+    );
+    if (!mounted) return;
+    await controller.setNavigationDelegate(
+      NavigationDelegate(
+        onNavigationRequest: _onNavigationRequest,
+        onWebResourceError: (error) {
+          if (mounted &&
+              error.errorType ==
+                  WebResourceErrorType.webContentProcessTerminated) {
+            widget.onContentProcessTerminated?.call();
+          }
+        },
+        onProgress: (int progress) {
+          if (!mounted) return;
+          setState(() {
+            loadingPercentage = progress;
+          });
+        },
+        onPageStarted: (String url) {
+          if (!mounted) return;
+          setState(() {
+            loadingPercentage = 0;
+          });
+        },
+        onPageFinished: (String url) {
+          if (!mounted) return;
+          if (widget.useArticleReader && _loadingInitialPage) {
+            unawaited(_prepareArticle());
+          }
+          _loadingInitialPage = false;
+          _updateCanGoBack();
+          setState(() {
+            loadingPercentage = 100;
+          });
+        },
+        onUrlChange: (UrlChange urlChange) {
+          _updateCanGoBack();
+        },
+      ),
+    );
+    if (!mounted) return;
+    await controller.setBackgroundColor(AppColors.white);
+    if (mounted) await controller.loadRequest(initialUri);
+  }
+
+  Future<void> _prepareArticle() async {
+    try {
+      await controller.runJavaScript('''
+        (() => {
+          const article = document.querySelector('#layout-container > main');
+          if (!article?.querySelector('.article-cover')) return;
+          document.querySelector('#layout-container > header')?.remove();
+          article.style.paddingTop = '0';
+          for (const image of article.querySelectorAll('img[data-main-image][data-src]')) {
+            image.src = image.dataset.src;
+            image.style.opacity = '1';
+          }
+        })();
+      ''');
+    } on PlatformException catch (error) {
+      _logger.warning('Could not format the article: ${error.code}');
+    }
+  }
+
+  static bool _isPolaUri(Uri uri) =>
+      uri.scheme == 'https' &&
+      uri.host == _polaHost &&
+      !uri.hasPort &&
+      uri.userInfo.isEmpty;
 
   Future<NavigationDecision> _onNavigationRequest(
     NavigationRequest request,
@@ -80,26 +143,33 @@ class WebViewPageState extends State<WebViewPage> {
     }
 
     final uri = Uri.tryParse(request.url);
-    final isInitialRequest = _initialNavigationPending && uri == _initialUri;
-    _initialNavigationPending = false;
-
-    if (isInitialRequest ||
-        uri == null ||
-        (uri.scheme != 'http' && uri.scheme != 'https') ||
-        uri.host.isEmpty ||
-        uri.origin == _polaOrigin) {
+    if (uri == null || uri.userInfo.isNotEmpty) {
+      return NavigationDecision.prevent;
+    }
+    if (_isPolaUri(uri) ||
+        (_loadingInitialPage &&
+            widget.url == AppUrls.clubAbout &&
+            request.url == widget.url)) {
       return NavigationDecision.navigate;
     }
+    if (_loadingInitialPage) return NavigationDecision.prevent;
+
+    final isWebLink =
+        (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty;
+    final isContactLink =
+        (widget.url == AppUrls.friends || widget.url == AppUrls.team) &&
+        (uri.scheme == 'mailto' || uri.scheme == 'tel') &&
+        !uri.hasAuthority &&
+        uri.path.isNotEmpty;
+    if (!isWebLink && !isContactLink) return NavigationDecision.prevent;
 
     try {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened) {
-        _logger.warning('Could not open the link in an external browser.');
+        _logger.warning('Could not open the link externally.');
       }
     } on PlatformException catch (exception) {
-      _logger.warning(
-        'Could not open the link in an external browser: ${exception.code}',
-      );
+      _logger.warning('Could not open the link externally: ${exception.code}');
     }
     return NavigationDecision.prevent;
   }
@@ -120,25 +190,26 @@ class WebViewPageState extends State<WebViewPage> {
     }
   }
 
-  void _handlePopInvokedWithResult(bool didPop, dynamic result) async {
-    if (!didPop) {
-      final canGoBack = await controller.canGoBack();
-      if (canGoBack) {
-        await controller.goBack();
-        _updateCanGoBack();
-      } else {
-        if (mounted && context.mounted) {
-          Navigator.of(context).pop();
-        }
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: _handlePopInvokedWithResult,
+    final visible = Visibility.of(context);
+    return ValueListenableBuilder<bool>(
+      valueListenable: _canGoBackNotifier,
+      builder: (context, canGoBack, child) {
+        return PopScope(
+          canPop: !visible || (!canGoBack && widget.onExit == null),
+          onPopInvokedWithResult: (didPop, _) async {
+            if (didPop || !visible) return;
+            if (canGoBack) {
+              await controller.goBack();
+              if (mounted) _updateCanGoBack();
+            } else {
+              widget.onExit?.call();
+            }
+          },
+          child: child!,
+        );
+      },
       child: Stack(
         children: [
           WebViewWidget(controller: controller),

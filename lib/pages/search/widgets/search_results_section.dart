@@ -77,9 +77,7 @@ class SearchResultsSection extends StatelessWidget {
           sliver: SliverList.builder(
             itemCount: state.results.length,
             itemBuilder: (context, index) {
-              return ProductSearchTile(
-                product: state.resultWithCompanies(index),
-              );
+              return ProductSearchTile(product: state.results[index]);
             },
           ),
         ),

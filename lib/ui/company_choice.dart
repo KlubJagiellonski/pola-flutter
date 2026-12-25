@@ -39,16 +39,15 @@ class ChoiceSection extends StatelessWidget {
     final key = companyKey(name);
     return BlocConsumer<CompanyChoiceBloc, CompanyChoiceState>(
       bloc: bloc,
-      listenWhen: (_, state) => state.failedCompany == key,
+      listenWhen: (_, state) => state.company == key && state.saveFailed,
       listener: (context, state) {
         if (ModalRoute.isCurrentOf(context) == false) return;
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(t.companyChoice.saveError)));
       },
-      buildWhen: (previous, current) =>
-          previous.choices[key] != current.choices[key],
-      builder: (context, state) => _ChoiceControls(
-        current: state.choices[key],
+      buildWhen: (_, state) => state.company == key && !state.saveFailed,
+      builder: (context, _) => _ChoiceControls(
+        current: bloc.choiceFor(key),
         select: (choice) => bloc.add(CompanyChoiceSelected(name, choice)),
       ),
     );
@@ -219,7 +218,7 @@ Widget? companyChoiceBadges(BuildContext context, Iterable<String?> names) {
   };
   for (final entry in companies.entries) {
     final choice = context.select(
-      (CompanyChoiceBloc? bloc) => bloc?.state.choices[entry.key],
+      (CompanyChoiceBloc? bloc) => bloc?.choiceFor(entry.key),
     );
     if (choice != null) {
       badges.add(

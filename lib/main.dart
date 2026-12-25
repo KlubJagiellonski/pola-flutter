@@ -14,6 +14,7 @@ import 'package:pola_flutter/data/device_id_service.dart';
 import 'package:pola_flutter/data/pola_api_repository.dart';
 import 'package:pola_flutter/data/product_history_repository.dart';
 import 'package:pola_flutter/i18n/strings.g.dart';
+import 'package:pola_flutter/notifications/article_notifications.dart';
 import 'package:pola_flutter/pages/detail/product_link_page.dart';
 import 'package:pola_flutter/pola_tab_controller.dart';
 import 'package:pola_flutter/firebase_options.dart';
@@ -36,11 +37,16 @@ Future<void> main() async {
   if (kDebugMode) {
     _setupLogging();
   }
+  var notifications = const ArticleNotifications();
   if (isFirebaseEnabled) {
     await Firebase.initializeApp(
-      name: "Pola",
-      options: DefaultFirebaseOptions.currentPlatform,
+      options: kIsWeb ? DefaultFirebaseOptions.currentPlatform : null,
     );
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS)) {
+      notifications = await ArticleNotifications.fromFirebase();
+    }
   }
   final deviceIdService = await DeviceIdService.create();
   final productHistoryRepository =
@@ -55,6 +61,7 @@ Future<void> main() async {
         analytics: PolaAnalytics.instance(),
         scanVibration: ScanVibrationImpl(),
         productHistoryRepository: productHistoryRepository,
+        notifications: notifications,
         initialProductLink: await initialLink,
         productLinks: appLinks?.uriLinkStream ?? const Stream.empty(),
       ),
@@ -81,6 +88,7 @@ class PolaApp extends StatefulWidget {
   final PolaAnalytics analytics;
   final ScanVibration scanVibration;
   final ProductHistoryRepository productHistoryRepository;
+  final ArticleNotifications notifications;
   final Uri? initialProductLink;
   final Stream<Uri> productLinks;
 
@@ -90,6 +98,7 @@ class PolaApp extends StatefulWidget {
     required this.analytics,
     required this.scanVibration,
     required this.productHistoryRepository,
+    required this.notifications,
     this.initialProductLink,
     this.productLinks = const Stream.empty(),
   });
@@ -155,6 +164,9 @@ class _PolaAppState extends State<PolaApp> {
       providers: [
         RepositoryProvider<PolaApi>.value(value: widget.polaApi),
         RepositoryProvider<PolaAnalytics>.value(value: widget.analytics),
+        RepositoryProvider<ArticleNotifications>.value(
+          value: widget.notifications,
+        ),
         RepositoryProvider<ScanVibration>.value(value: widget.scanVibration),
         RepositoryProvider<ProductHistoryRepository>.value(
           value: widget.productHistoryRepository,
@@ -188,14 +200,67 @@ class _PolaHome extends StatefulWidget {
 }
 
 class _PolaHomeState extends State<_PolaHome> {
+  final _tabsKey = GlobalKey<PolaTabControllerState>();
+  late final StreamSubscription<Uri> _opened;
+  late final StreamSubscription<ArticleNotification> _foreground;
+  Uri? _initialArticle;
   bool _hasOpened = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // A cold product link leaves the tabs unmounted until the first visit home.
+    final notifications = context.read<ArticleNotifications>();
+    _initialArticle = notifications.initialArticle;
+    _opened = notifications.opened.listen(_openArticle);
+    _foreground = notifications.foreground.listen(_showArticle);
+  }
+
+  @override
+  void dispose() {
+    _opened.cancel();
+    _foreground.cancel();
+    super.dispose();
+  }
+
+  void _showArticle(ArticleNotification article) {
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            article.title ?? t.news.newArticle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          action: SnackBarAction(
+            label: t.news.read,
+            onPressed: () => _openArticle(article.uri),
+          ),
+          persist: false,
+        ),
+      );
+  }
+
+  void _openArticle(Uri article) {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    final tabs = _tabsKey.currentState;
+    if (tabs == null) {
+      _initialArticle = article;
+    } else {
+      tabs.openArticle(article);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     _hasOpened = _hasOpened || ModalRoute.isCurrentOf(context) == true;
-    return _hasOpened
-        ? const FlavorBanner(flavor: _appFlavor, child: PolaTabController())
-        : const SizedBox.shrink();
+    if (!_hasOpened) return const SizedBox.shrink();
+    return FlavorBanner(
+      flavor: _appFlavor,
+      child: PolaTabController(key: _tabsKey, initialArticle: _initialArticle),
+    );
   }
 }
 
