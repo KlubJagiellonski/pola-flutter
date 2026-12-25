@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pola_flutter/i18n/strings.g.dart';
 import 'package:pola_flutter/models/search_result.dart';
+import 'package:pola_flutter/ui/company_choice.dart';
 import 'package:pola_flutter/ui/product_list_item.dart';
 import 'package:pola_flutter/theme/text_size.dart';
 
@@ -14,6 +15,10 @@ class ResultListItem extends StatelessWidget {
     return ProductListItem(
       score: searchResult.companies?.firstOrNull?.plScore,
       title: searchResult.name ?? '',
+      trailing: companyChoiceBadges(
+        context,
+        searchResult.companies?.map((company) => company.name) ?? const [],
+      ),
     );
   }
 }
