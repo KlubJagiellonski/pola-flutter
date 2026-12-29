@@ -136,32 +136,6 @@ class MainPageState extends State<MainPage> with RouteAware {
             _syncCameraVisibility();
           },
         ),
-        BlocListener<ScanBloc, ScanState>(
-          bloc: _scanBloc,
-          listenWhen: (previous, current) =>
-              !previous.isError && current.isError,
-          listener: (context, state) {
-            showDialog(
-              context: context,
-              barrierDismissible: false,
-              builder: (BuildContext context) {
-                return AlertDialog(
-                  title: Text(t.scan.error),
-                  content: Text(t.scan.tryAgain),
-                  actions: <Widget>[
-                    TextButton(
-                      child: Text(t.scan.closeError),
-                      onPressed: () {
-                        _scanBloc.add(ScanEvent.alertDialogDismissed());
-                        Navigator.pop(context);
-                      },
-                    ),
-                  ],
-                );
-              },
-            );
-          },
-        ),
       ],
       child: BlocBuilder<ScanBloc, ScanState>(
         bloc: _scanBloc,
@@ -237,50 +211,83 @@ class MainPageState extends State<MainPage> with RouteAware {
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: <Widget>[
                         Spacer(),
-                        Column(
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
+                        BlocConsumer<ScanBloc, ScanState>(
+                          bloc: _scanBloc,
+                          listenWhen: (previous, current) =>
+                              !previous.isError && current.isError,
+                          listener: (context, state) async {
+                            if (widget.scanTabActive.value) {
+                              await showDialog<void>(
+                                context: context,
+                                barrierDismissible: false,
+                                builder: (context) => AlertDialog(
+                                  title: Text(t.scan.error),
+                                  content: Text(t.scan.tryAgain),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      child: Text(t.scan.closeError),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+                            if (mounted) {
+                              _scanBloc.add(ScanEvent.alertDialogDismissed());
+                            }
+                          },
+                          builder: (context, state) {
+                            return Column(
                               children: [
-                                Expanded(
-                                  child: CompaniesList(
-                                    state: state,
-                                    listScrollController: listScrollController,
-                                    onCloseRemoteButtonTap: () {
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    Expanded(
+                                      child: CompaniesList(
+                                        state: state,
+                                        listScrollController:
+                                            listScrollController,
+                                        onCloseRemoteButtonTap: () {
+                                          _scanBloc.add(
+                                            ScanEvent.closeRemoteButton(),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                    Column(
+                                      children: [
+                                        if (state.list.isNotEmpty)
+                                          ResetButton(
+                                            onTap: () {
+                                              _scanBloc.add(
+                                                ScanEvent.resetScannedCompaniesButton(),
+                                              );
+                                            },
+                                          ),
+                                        TorchButton(
+                                          isTorchOn: state.isTorchOn,
+                                          onTap: () {
+                                            _scanBloc.add(
+                                              ScanEvent.torchSwitched(),
+                                            );
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                                if (state.remoteButtonState != null)
+                                  RemoteButton(
+                                    state: state.remoteButtonState!,
+                                    onCloseTap: () {
                                       _scanBloc.add(
                                         ScanEvent.closeRemoteButton(),
                                       );
                                     },
                                   ),
-                                ),
-                                Column(
-                                  children: [
-                                    if (state.list.isNotEmpty)
-                                      ResetButton(
-                                        onTap: () {
-                                          _scanBloc.add(
-                                            ScanEvent.resetScannedCompaniesButton(),
-                                          );
-                                        },
-                                      ),
-                                    TorchButton(
-                                      isTorchOn: state.isTorchOn,
-                                      onTap: () {
-                                        _scanBloc.add(ScanEvent.torchSwitched());
-                                      },
-                                    ),
-                                  ],
-                                ),
                               ],
-                            ),
-                            if (state.remoteButtonState != null)
-                              RemoteButton(
-                                state: state.remoteButtonState!,
-                                onCloseTap: () {
-                                  _scanBloc.add(ScanEvent.closeRemoteButton());
-                                },
-                              ),
-                          ],
+                            );
+                          },
                         ),
                       ],
                     ),
