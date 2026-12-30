@@ -19,7 +19,7 @@ class FriendsBar extends StatelessWidget {
           showWebViewDialog(
             context: context,
             url: AppUrls.friends,
-            title: t.companyScreen.polaFriends,
+            title: (t) => t.companyScreen.polaFriends,
           );
         },
         child: Container(

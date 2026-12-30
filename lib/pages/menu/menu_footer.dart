@@ -11,21 +11,24 @@ class MenuFooter extends StatelessWidget {
     final Translations t = Translations.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Text(
-            t.menu.footer,
-            style: TextStyle(
-              fontSize: TextSize.smallTitle,
-              fontWeight: FontWeight.w600,
-              fontFamily: FontFamily.lato,
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            Text(
+              t.menu.footer,
+              style: const TextStyle(
+                fontSize: TextSize.smallTitle,
+                fontWeight: FontWeight.w600,
+                fontFamily: FontFamily.lato,
+              ),
             ),
-          ),
-          Expanded(child: Container()),
-          VersionWidget(),
-        ],
+            const VersionWidget(),
+          ],
+        ),
       ),
     );
   }

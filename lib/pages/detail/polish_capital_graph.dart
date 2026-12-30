@@ -69,7 +69,7 @@ class PolishCapitalGraph extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 0.0),
           child: Text(
-            t.companyScreen.polishCapital,
+            context.t.companyScreen.polishCapital,
             style: TextStyle(
               fontSize: 11.0,
               fontWeight: FontWeight.w400,

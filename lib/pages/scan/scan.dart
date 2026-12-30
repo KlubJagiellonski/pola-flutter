@@ -23,6 +23,7 @@ import 'package:pola_flutter/theme/assets.gen.dart';
 import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/text_size.dart';
 import 'package:pola_flutter/ui/menu_icon_button.dart';
+import 'package:pola_flutter/ui/product_load_error_dialog.dart';
 import 'package:pola_flutter/ui/web_view_dialog.dart';
 import 'package:pola_flutter/config/app_urls.dart';
 
@@ -138,7 +139,7 @@ class MainPageState extends State<MainPage> with RouteAware {
             showWebViewDialog(
               context: context,
               url: AppUrls.aboutPola,
-              title: t.menu.aboutPola,
+              title: (t) => t.menu.aboutPola,
             );
           },
           icon: Assets.icLauncher.image(),
@@ -147,7 +148,7 @@ class MainPageState extends State<MainPage> with RouteAware {
         title: Align(
           alignment: Alignment.centerLeft,
           child: Text(
-            cameraPermissionDenied ? 'Pola' : t.scan.scanning,
+            cameraPermissionDenied ? 'Pola' : context.t.scan.scanning,
             style: TextStyle(
               fontSize: TextSize.newsTitle,
               color: appBarColor,
@@ -190,23 +191,10 @@ class MainPageState extends State<MainPage> with RouteAware {
                         !previous.isError && current.isError,
                     listener: (context, state) async {
                       if (widget.scanTabActive.value) {
-                        await showDialog<void>(
-                          context: context,
-                          barrierDismissible: false,
-                          builder: (context) => AlertDialog(
-                            title: Text(t.scan.error),
-                            content: Text(t.scan.tryAgain),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context),
-                                child: Text(t.scan.closeError),
-                              ),
-                            ],
-                          ),
-                        );
+                        await showProductLoadErrorDialog(context);
                       }
                       if (mounted) {
-                        _scanBloc.add(ScanEvent.alertDialogDismissed());
+                        _scanBloc.add(const ScanEvent.alertDialogDismissed());
                       }
                     },
                     builder: (context, state) {
@@ -268,24 +256,51 @@ class MainPageState extends State<MainPage> with RouteAware {
   }
 
   Widget _buildQrView() {
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: MobileScanner(
-            controller: _camera.scanner,
-            useAppLifecycleState: false,
-            onDetect: (capture) {
-              final List<Barcode> barcodes = capture.barcodes;
-              for (final barcode in barcodes) {
-                final String code = barcode.rawValue!;
-                debugPrint('Barcode found! $code');
-                _scanBloc.add(ScanEvent.barcodeScanned(code));
-              }
-            },
+    return MobileScanner(
+      controller: _camera.scanner,
+      useAppLifecycleState: false,
+      overlayBuilder: (context, constraints) => const ScanBackground(),
+      errorBuilder: _buildScannerError,
+      onDetect: (capture) {
+        final List<Barcode> barcodes = capture.barcodes;
+        for (final barcode in barcodes) {
+          final String code = barcode.rawValue!;
+          debugPrint('Barcode found! $code');
+          _scanBloc.add(ScanEvent.barcodeScanned(code));
+        }
+      },
+    );
+  }
+
+  Widget _buildScannerError(
+    BuildContext context,
+    MobileScannerException error,
+  ) {
+    final strings = context.t.scan;
+    final message = switch (error.errorCode) {
+      MobileScannerErrorCode.permissionDenied => strings.cameraPermissionTitle,
+      MobileScannerErrorCode.unsupported => strings.scanningUnsupported,
+      _ => strings.cameraError,
+    };
+    return ColoredBox(
+      color: Colors.black,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error, color: Colors.white),
+              const SizedBox(height: 16),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white),
+              ),
+            ],
           ),
         ),
-        ScanBackground(),
-      ],
+      ),
     );
   }
 

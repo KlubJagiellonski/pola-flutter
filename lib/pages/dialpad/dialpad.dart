@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pola_flutter/i18n/strings.g.dart';
 
 class DialPadPage extends StatefulWidget {
   const DialPadPage({super.key});
@@ -26,7 +27,7 @@ class DialPadPageState extends State<DialPadPage> {
     return Scaffold(
       backgroundColor: Colors.grey,
       appBar: AppBar(
-        title: Text("Wpisz kod EAN z opakowania"),
+        title: Text(context.t.scan.enterEan),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(),

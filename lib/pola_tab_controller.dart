@@ -58,13 +58,13 @@ class PolaTabControllerState extends State<PolaTabController> {
               icon: _selectedIndex == 0
                   ? Assets.tabs.searchBackground.svg()
                   : Assets.tabs.search.svg(),
-              label: t.tabs.search,
+              label: context.t.tabs.search,
             ),
             BottomNavigationBarItem(
               icon: _selectedIndex == 1
                   ? Assets.tabs.newsBackground.svg()
                   : Assets.tabs.news.svg(),
-              label: t.tabs.news,
+              label: context.t.tabs.news,
             ),
           ],
           onTap: _onItemTapped,
@@ -82,7 +82,7 @@ class PolaTabControllerState extends State<PolaTabController> {
     ),
     WebViewTab(
       key: ObjectKey(_article),
-      title: t.news.title,
+      title: context.t.news.title,
       url: _article?.toString() ?? AppUrls.news,
       pageKey: _article == null ? _newsWebViewPageKey : null,
       onArticleExit: _article == null ? null : _backToNews,

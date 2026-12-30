@@ -49,20 +49,21 @@ class _ProductLinkPage extends StatelessWidget {
 
   final String? code;
 
-  Widget _statusPage(Widget child) => Scaffold(
-    appBar: AppBar(title: Text(t.productLink.title)),
-    body: SafeArea(
-      child: Center(
-        child: Padding(padding: const EdgeInsets.all(24), child: child),
-      ),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
+    Widget statusPage(Widget child) => Scaffold(
+      appBar: AppBar(title: Text(t.productLink.title)),
+      body: SafeArea(
+        child: Center(
+          child: Padding(padding: const EdgeInsets.all(24), child: child),
+        ),
+      ),
+    );
+
     final code = this.code;
     if (code == null) {
-      return _statusPage(
+      return statusPage(
         Text(t.productLink.invalid, textAlign: TextAlign.center),
       );
     }
@@ -71,11 +72,11 @@ class _ProductLinkPage extends StatelessWidget {
       create: (context) => ProductLinkCubit(context.read<PolaApi>(), code),
       child: BlocBuilder<ProductLinkCubit, ProductLinkState>(
         builder: (context, state) => switch (state) {
-          ProductLinkLoading() => _statusPage(
+          ProductLinkLoading() => statusPage(
             CircularProgressIndicator(semanticsLabel: t.productLink.loading),
           ),
           ProductLinkLoaded(:final result) => DetailPage(searchResult: result),
-          ProductLinkFailed() => _statusPage(
+          ProductLinkFailed() => statusPage(
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [

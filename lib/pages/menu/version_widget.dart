@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pola_flutter/i18n/strings.g.dart';
 import 'package:pola_flutter/theme/colors.dart';
 import 'package:pola_flutter/theme/fonts.gen.dart';
 import 'package:pola_flutter/theme/text_size.dart';
@@ -33,7 +34,7 @@ class _VersionLabelWidget extends StatelessWidget {
     }
 
     return Text(
-      version,
+      context.t.menu.version(version: version),
       style: TextStyle(
         fontSize: TextSize.smallTitle,
         fontWeight: FontWeight.w400,

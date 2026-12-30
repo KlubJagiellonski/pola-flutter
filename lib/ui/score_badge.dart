@@ -47,7 +47,7 @@ class ScoreBadge extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
               Text(
-                t.scan.pkt,
+                context.t.scan.pkt,
                 style: TextStyle(
                   height: compact ? 0.1 : 1.1,
                   fontWeight: FontWeight.w700,

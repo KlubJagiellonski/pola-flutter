@@ -41,8 +41,8 @@ class SearchHistoryPreview extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           sliver: SliverToBoxAdapter(
             child: SectionHeader(
-              title: t.search.recentSearches,
-              actionText: t.search.clear,
+              title: context.t.search.recentSearches,
+              actionText: context.t.search.clear,
               onActionTap: () {
                 context.read<SearchBloc>().add(
                   const SearchEvent.historyCleared(),
@@ -80,7 +80,7 @@ class FullHistorySection extends StatelessWidget {
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           sliver: SliverToBoxAdapter(
-            child: SearchSectionTitle(title: t.search.fullHistory),
+            child: SearchSectionTitle(title: context.t.search.fullHistory),
           ),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 8)),
@@ -90,7 +90,7 @@ class FullHistorySection extends StatelessWidget {
             sliver: SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Text(t.search.noHistoryResults),
+                child: Text(context.t.search.noHistoryResults),
               ),
             ),
           )
@@ -117,7 +117,7 @@ class EmptyHistory extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Text(
-        t.search.emptyHistory,
+        context.t.search.emptyHistory,
         style: const TextStyle(
           color: AppColors.text,
           fontSize: TextSize.mediumTitle,

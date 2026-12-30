@@ -40,8 +40,8 @@ class DetailContent extends StatelessWidget {
                 code != null &&
                 code.isNotEmpty)
               _ReportButton(
-                message: t.reportScreen.productPrompt,
-                label: t.reportScreen.productTitle,
+                message: context.t.reportScreen.productPrompt,
+                label: context.t.reportScreen.productTitle,
                 arguments: ReportArguments.unknownProduct(
                   productId: productId,
                   barcode: code,
