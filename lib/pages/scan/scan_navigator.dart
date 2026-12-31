@@ -6,10 +6,14 @@ import 'package:pola_flutter/pages/scan/scan.dart';
 import 'package:pola_flutter/pages/search/search_page.dart';
 
 class ScanNavigator extends StatefulWidget {
-  final GlobalKey<NavigatorState>? navigatorKey;
+  final GlobalKey<NavigatorState> navigatorKey;
   final bool isActive;
 
-  const ScanNavigator({super.key, this.navigatorKey, this.isActive = true});
+  const ScanNavigator({
+    super.key,
+    required this.navigatorKey,
+    this.isActive = true,
+  });
 
   @override
   State<ScanNavigator> createState() => _ScanNavigatorState();
@@ -57,11 +61,17 @@ class _ScanNavigatorState extends State<ScanNavigator> {
 
   @override
   Widget build(BuildContext context) {
-    return Navigator(
-      key: widget.navigatorKey,
-      observers: [routeObserver],
-      onGenerateRoute: _generateRoute,
-      initialRoute: '/',
+    return NavigatorPopHandler<void>(
+      enabled: widget.isActive,
+      onPopWithResult: (_) {
+        if (widget.isActive) widget.navigatorKey.currentState?.maybePop();
+      },
+      child: Navigator(
+        key: widget.navigatorKey,
+        observers: [routeObserver],
+        onGenerateRoute: _generateRoute,
+        initialRoute: '/',
+      ),
     );
   }
 
