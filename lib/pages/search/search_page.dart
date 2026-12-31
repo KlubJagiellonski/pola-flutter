@@ -108,8 +108,9 @@ class _SearchViewState extends State<_SearchView> {
                   ),
                   const SliverToBoxAdapter(child: SizedBox(height: 24)),
                   if (state.hasSearchableQuery)
-                    SearchResultsSection(state: state),
-                  RecentHistorySection(state: state),
+                    SearchResultsSection(state: state)
+                  else
+                    RecentHistorySection(state: state),
                   const SliverToBoxAdapter(child: SizedBox(height: 96)),
                 ],
               );
@@ -138,6 +139,7 @@ class _SearchViewState extends State<_SearchView> {
   }
 
   void _openHistory() {
+    FocusManager.instance.primaryFocus?.unfocus();
     final bloc = context.read<SearchBloc>();
     Navigator.of(context).push(
       MaterialPageRoute(

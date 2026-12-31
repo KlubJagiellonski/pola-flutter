@@ -7,7 +7,6 @@ import 'package:pola_flutter/pages/search/search_state.dart';
 import 'package:pola_flutter/pages/search/widgets/product_search_tile.dart';
 import 'package:pola_flutter/pages/search/widgets/search_error.dart';
 import 'package:pola_flutter/pages/search/widgets/section_header.dart';
-import 'package:pola_flutter/theme/colors.dart';
 
 class SearchResultsSection extends StatelessWidget {
   final SearchState state;
@@ -105,10 +104,6 @@ class SearchResultsSection extends StatelessWidget {
               ),
             ),
           ),
-        const SliverPadding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 20),
-          sliver: SliverToBoxAdapter(child: Divider(color: AppColors.divider)),
-        ),
       ],
     );
   }
